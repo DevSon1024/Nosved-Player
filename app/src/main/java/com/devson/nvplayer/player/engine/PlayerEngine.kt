@@ -70,6 +70,7 @@ interface PlayerEngine {
         isEnabled: Boolean,
         style: com.devson.nvplayer.data.repository.AmbientBlurStyle = com.devson.nvplayer.data.repository.AmbientBlurStyle.GLOW
     )
+    fun setAmbientSuppression(isSuppressed: Boolean) {}
     fun setSmartEnhance(saturation: Int, contrast: Int, brightness: Int, gamma: Int, hue: Int) {}
     fun trimMemory(level: Int) {}
     fun release()

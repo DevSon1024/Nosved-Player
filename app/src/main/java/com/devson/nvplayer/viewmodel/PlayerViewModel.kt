@@ -10,11 +10,12 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.os.Environment
 import android.media.MediaScannerConnection
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import java.io.File
-import java.io.FileOutputStream
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
@@ -256,6 +257,13 @@ class PlayerViewModel(
                 .collect { (isEnabled, style) ->
                     playerEngine.setAmbientMode(isEnabled, style)
                 }
+        }
+
+        // Suppress Ambient Mode bars during Frame Capture UI
+        viewModelScope.launch {
+            _isFrameCaptureMode.collect { isFcVisible ->
+                playerEngine.setAmbientSuppression(isFcVisible)
+            }
         }
         viewModelScope.launch {
             playbackState.collect { state ->
@@ -656,6 +664,9 @@ class PlayerViewModel(
         PerfTracer.markPrepareVideoStart()
         val prepStartTime = System.currentTimeMillis()
         Log.d("PlayerViewModel", "[TIMING] prepareVideo started for URI: $uri, playlist size: ${playlistUris.size} at $prepStartTime")
+        if (_isFrameCaptureMode.value) {
+            exitFrameCaptureMode()
+        }
         _currentUri.value = uri
         _playlist.value = playlistUris
         initialResumePositionMs = initialPositionMs
@@ -1564,6 +1575,9 @@ class PlayerViewModel(
         }
     }
 
+    private val screenshotMutex = Mutex()
+    private val screenshotSequence = AtomicLong(0L)
+
     fun takeVideoScreenshot() {
         viewModelScope.launch {
             val context = getApplication<Application>()
@@ -1594,33 +1608,31 @@ class PlayerViewModel(
 
             val sanitizedTitle = rawTitle.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(60)
             val posMs = currentPosition.value
+            val seq = screenshotSequence.incrementAndGet()
+            val timestamp = System.currentTimeMillis()
 
-            var fileName = "NVPlayerScreenshot_${sanitizedTitle}_${posMs}.png"
-            var outputFile = File(dir, fileName)
-            if (outputFile.exists()) {
-                fileName = "NVPlayerScreenshot_${sanitizedTitle}_${posMs}_${System.currentTimeMillis()}.png"
-                outputFile = File(dir, fileName)
-            }
+            val fileName = "NVPlayerScreenshot_${sanitizedTitle}_${posMs}_${timestamp}_${seq}.png"
+            val outputFile = File(dir, fileName)
 
             try {
-                val success = withContext(Dispatchers.IO) {
-                    playerEngine.takeScreenshot(outputFile)
+                val success = withContext(NonCancellable + Dispatchers.IO) {
+                    screenshotMutex.withLock {
+                        playerEngine.takeScreenshot(outputFile)
+                    }
                 }
 
                 if (!success || !outputFile.exists() || outputFile.length() == 0L) {
                     throw IllegalStateException("Screenshot file was not generated")
                 }
 
-                withContext(Dispatchers.IO) {
-                    cleanAmbientBarsIfPresent(outputFile)
-                }
-
-                MediaScannerConnection.scanFile(
-                    context,
-                    arrayOf(outputFile.absolutePath),
-                    arrayOf("image/png")
-                ) { path, uri ->
-                    Log.d("PlayerViewModel", "Screenshot indexed into MediaStore: $path -> $uri")
+                withContext(NonCancellable + Dispatchers.IO) {
+                    MediaScannerConnection.scanFile(
+                        context,
+                        arrayOf(outputFile.absolutePath),
+                        arrayOf("image/png")
+                    ) { path, uri ->
+                        Log.d("PlayerViewModel", "Screenshot indexed into MediaStore: $path -> $uri")
+                    }
                 }
 
                 Toast.makeText(context, "Screenshot saved to: ${outputFile.name}", Toast.LENGTH_SHORT).show()
@@ -1631,69 +1643,11 @@ class PlayerViewModel(
         }
     }
 
-    private fun cleanAmbientBarsIfPresent(outputFile: File) {
-        try {
-            var vidW = videoWidth.value.toInt()
-            var vidH = videoHeight.value.toInt()
-            if (vidW <= 0 || vidH <= 0) return
-
-            val rot = videoRotation.value
-            if (rot == 90L || rot == 270L) {
-                val tmp = vidW
-                vidW = vidH
-                vidH = tmp
-            }
-
-            val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(outputFile.absolutePath, boundsOptions)
-            val imgW = boundsOptions.outWidth
-            val imgH = boundsOptions.outHeight
-            if (imgW <= 0 || imgH <= 0) return
-
-            val imgAr = imgW.toDouble() / imgH.toDouble()
-            val vidAr = vidW.toDouble() / vidH.toDouble()
-
-            // If aspect ratio deviates by more than 2%, crop off the ambient expansion bars
-            if (kotlin.math.abs(imgAr - vidAr) > 0.02) {
-                val targetCropW: Int
-                val targetCropH: Int
-                val cropX: Int
-                val cropY: Int
-
-                if (imgAr > vidAr) {
-                    // Stretched horizontally (bars on left and right)
-                    targetCropW = (imgH * vidAr).toInt().coerceIn(1, imgW)
-                    targetCropH = imgH
-                    cropX = ((imgW - targetCropW) / 2).coerceAtLeast(0)
-                    cropY = 0
-                } else {
-                    // Stretched vertically (bars on top and bottom)
-                    targetCropW = imgW
-                    targetCropH = (imgW / vidAr).toInt().coerceIn(1, imgH)
-                    cropX = 0
-                    cropY = ((imgH - targetCropH) / 2).coerceAtLeast(0)
-                }
-
-                val fullBitmap = BitmapFactory.decodeFile(outputFile.absolutePath) ?: return
-                val cropped = Bitmap.createBitmap(fullBitmap, cropX, cropY, targetCropW, targetCropH)
-                FileOutputStream(outputFile).use { out ->
-                    cropped.compress(Bitmap.CompressFormat.PNG, 100, out)
-                }
-                if (cropped !== fullBitmap) {
-                    cropped.recycle()
-                }
-                fullBitmap.recycle()
-                Log.d("PlayerViewModel", "Cropped ambient bars from screenshot: ${imgW}x${imgH} -> ${targetCropW}x${targetCropH}")
-            }
-        } catch (e: Exception) {
-            Log.e("PlayerViewModel", "Failed to clean ambient bars from screenshot", e)
-        }
-    }
-
     fun enterFrameCaptureMode() {
         playerEngine.pause()
         previousMuteState = playerEngine.isMuted()
         playerEngine.setMute(true)
+        playerEngine.setAmbientSuppression(true)
 
         val total = playerEngine.getEstimatedFrameCount()
         val current = playerEngine.getEstimatedFrameNumber()
@@ -1703,6 +1657,7 @@ class PlayerViewModel(
     }
 
     fun exitFrameCaptureMode() {
+        playerEngine.setAmbientSuppression(false)
         playerEngine.setMute(previousMuteState)
         _isFrameCaptureMode.value = false
     }
@@ -1887,6 +1842,10 @@ class PlayerViewModel(
     }
 
     override fun onCleared() {
+        if (_isFrameCaptureMode.value) {
+            _isFrameCaptureMode.value = false
+            playerEngine.setAmbientSuppression(false)
+        }
         val uri = _currentUri.value
         val matchedVideo = _queueList.value.firstOrNull { it.uri == uri?.toString() }
         val resolvedPath = matchedVideo?.path ?: uri?.path

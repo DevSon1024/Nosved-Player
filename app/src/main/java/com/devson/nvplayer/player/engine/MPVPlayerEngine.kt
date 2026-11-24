@@ -1370,6 +1370,7 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
     private var ambientShaderSeq = 0
     private var lastCompiledShaderCode: String? = null
     private var isAmbientEnabledInternal = false
+    private var isAmbientSuppressed = false
     private var ambientStyleInternal = com.devson.nvplayer.data.repository.AmbientBlurStyle.GLOW
 
     override fun setAmbientMode(
@@ -1378,9 +1379,21 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
     ) {
         isAmbientEnabledInternal = isEnabled
         ambientStyleInternal = style
-        isAmbientShaderActive = isEnabled
+        applyEffectiveAmbientMode()
+    }
+
+    override fun setAmbientSuppression(isSuppressed: Boolean) {
+        if (isAmbientSuppressed != isSuppressed) {
+            isAmbientSuppressed = isSuppressed
+            applyEffectiveAmbientMode()
+        }
+    }
+
+    private fun applyEffectiveAmbientMode() {
+        val effectiveEnabled = isAmbientEnabledInternal && !isAmbientSuppressed
+        isAmbientShaderActive = effectiveEnabled
         checkAndUpdateFilterState()
-        if (!isEnabled) {
+        if (!effectiveEnabled) {
             clearAmbientShader()
         } else {
             updateAmbientStretch()
@@ -1388,7 +1401,7 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
     }
 
     fun updateAmbientStretch() {
-        if (!isAmbientEnabledInternal) {
+        if (!isAmbientEnabledInternal || isAmbientSuppressed) {
             clearAmbientShader()
             return
         }
@@ -1536,25 +1549,25 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
             "video-params/w" -> {
                 if (_videoWidth.value != value) {
                     _videoWidth.value = value
-                    if (isAmbientEnabledInternal) updateAmbientStretch()
+                    if (isAmbientEnabledInternal && !isAmbientSuppressed) updateAmbientStretch()
                 }
             }
             "video-params/h" -> {
                 if (_videoHeight.value != value) {
                     _videoHeight.value = value
-                    if (isAmbientEnabledInternal) updateAmbientStretch()
+                    if (isAmbientEnabledInternal && !isAmbientSuppressed) updateAmbientStretch()
                 }
             }
             "osd-width" -> {
                 if (lastOsdWidth != value) {
                     lastOsdWidth = value
-                    if (isAmbientEnabledInternal) updateAmbientStretch()
+                    if (isAmbientEnabledInternal && !isAmbientSuppressed) updateAmbientStretch()
                 }
             }
             "osd-height" -> {
                 if (lastOsdHeight != value) {
                     lastOsdHeight = value
-                    if (isAmbientEnabledInternal) updateAmbientStretch()
+                    if (isAmbientEnabledInternal && !isAmbientSuppressed) updateAmbientStretch()
                 }
             }
             "video-params/rotate" -> {

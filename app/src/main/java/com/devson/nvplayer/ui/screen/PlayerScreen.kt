@@ -228,6 +228,14 @@ fun PlayerScreen(
         activeViewModel?.exitFrameCaptureMode()
     }
 
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            if (activeViewModel?.isFrameCaptureMode?.value == true) {
+                activeViewModel?.exitFrameCaptureMode()
+            }
+        }
+    }
+
     var controlsVisible by remember { mutableStateOf(true) }
     var isLocked by remember { mutableStateOf(false) }
     var showUnlockButton by remember { mutableStateOf(false) }
@@ -444,6 +452,9 @@ fun PlayerScreen(
 
     // Define back handler with portrait forcing first
     val handleBack = {
+        if (activeViewModel?.isFrameCaptureMode?.value == true) {
+            activeViewModel?.exitFrameCaptureMode()
+        }
         var currentContext = context
         while (currentContext is ContextWrapper) {
             if (currentContext is Activity) {
@@ -456,7 +467,9 @@ fun PlayerScreen(
     }
 
     BackHandler(enabled = true) {
-        if (isLocked) {
+        if (isFrameCaptureMode) {
+            activeViewModel?.exitFrameCaptureMode()
+        } else if (isLocked) {
             showUnlockButton = true
         } else if (isQueueVisible) {
             onQueueVisibleChange(false)
