@@ -260,7 +260,7 @@ fun AppNavigation(
                 restoreState = true
             }
         }
-    }`
+    }
 
     BackHandler(enabled = currentRoute in topLevelRoutes && currentRoute != startDestination) {
         navigateToTopLevel(startDestination)

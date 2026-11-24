@@ -10,7 +10,10 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.os.Environment
 import android.media.MediaScannerConnection
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import java.io.File
+import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
@@ -1600,8 +1603,16 @@ class PlayerViewModel(
             }
 
             try {
+                val success = withContext(Dispatchers.IO) {
+                    playerEngine.takeScreenshot(outputFile)
+                }
+
+                if (!success || !outputFile.exists() || outputFile.length() == 0L) {
+                    throw IllegalStateException("Screenshot file was not generated")
+                }
+
                 withContext(Dispatchers.IO) {
-                    `is`.xyz.mpv.MPVLib.command("screenshot-to-file", outputFile.absolutePath, "video")
+                    cleanAmbientBarsIfPresent(outputFile)
                 }
 
                 MediaScannerConnection.scanFile(
@@ -1617,6 +1628,65 @@ class PlayerViewModel(
                 Log.e("PlayerViewModel", "Failed to take video screenshot", e)
                 Toast.makeText(context, "Screenshot failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    private fun cleanAmbientBarsIfPresent(outputFile: File) {
+        try {
+            var vidW = videoWidth.value.toInt()
+            var vidH = videoHeight.value.toInt()
+            if (vidW <= 0 || vidH <= 0) return
+
+            val rot = videoRotation.value
+            if (rot == 90L || rot == 270L) {
+                val tmp = vidW
+                vidW = vidH
+                vidH = tmp
+            }
+
+            val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(outputFile.absolutePath, boundsOptions)
+            val imgW = boundsOptions.outWidth
+            val imgH = boundsOptions.outHeight
+            if (imgW <= 0 || imgH <= 0) return
+
+            val imgAr = imgW.toDouble() / imgH.toDouble()
+            val vidAr = vidW.toDouble() / vidH.toDouble()
+
+            // If aspect ratio deviates by more than 2%, crop off the ambient expansion bars
+            if (kotlin.math.abs(imgAr - vidAr) > 0.02) {
+                val targetCropW: Int
+                val targetCropH: Int
+                val cropX: Int
+                val cropY: Int
+
+                if (imgAr > vidAr) {
+                    // Stretched horizontally (bars on left and right)
+                    targetCropW = (imgH * vidAr).toInt().coerceIn(1, imgW)
+                    targetCropH = imgH
+                    cropX = ((imgW - targetCropW) / 2).coerceAtLeast(0)
+                    cropY = 0
+                } else {
+                    // Stretched vertically (bars on top and bottom)
+                    targetCropW = imgW
+                    targetCropH = (imgW / vidAr).toInt().coerceIn(1, imgH)
+                    cropX = 0
+                    cropY = ((imgH - targetCropH) / 2).coerceAtLeast(0)
+                }
+
+                val fullBitmap = BitmapFactory.decodeFile(outputFile.absolutePath) ?: return
+                val cropped = Bitmap.createBitmap(fullBitmap, cropX, cropY, targetCropW, targetCropH)
+                FileOutputStream(outputFile).use { out ->
+                    cropped.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+                if (cropped !== fullBitmap) {
+                    cropped.recycle()
+                }
+                fullBitmap.recycle()
+                Log.d("PlayerViewModel", "Cropped ambient bars from screenshot: ${imgW}x${imgH} -> ${targetCropW}x${targetCropH}")
+            }
+        } catch (e: Exception) {
+            Log.e("PlayerViewModel", "Failed to clean ambient bars from screenshot", e)
         }
     }
 

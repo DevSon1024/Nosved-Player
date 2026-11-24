@@ -1336,6 +1336,36 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
         }
     }
 
+    override fun takeScreenshot(outputFile: File): Boolean {
+        return try {
+            outputFile.parentFile?.mkdirs()
+            val wasAmbient = isAmbientEnabledInternal && isAmbientShaderActive
+            val savedScaleX = try { MPVLib.getPropertyDouble("video-scale-x") ?: 1.0 } catch (_: Exception) { 1.0 }
+            val savedScaleY = try { MPVLib.getPropertyDouble("video-scale-y") ?: 1.0 } catch (_: Exception) { 1.0 }
+            val savedShaders = try { MPVLib.getPropertyString("glsl-shaders") ?: "" } catch (_: Exception) { "" }
+
+            val needsReset = wasAmbient || savedScaleX != 1.0 || savedScaleY != 1.0 || savedShaders.isNotBlank()
+            if (needsReset) {
+                MPVLib.setPropertyDouble("video-scale-x", 1.0)
+                MPVLib.setPropertyDouble("video-scale-y", 1.0)
+                MPVLib.setPropertyString("glsl-shaders", "")
+            }
+            try {
+                MPVLib.command("screenshot-to-file", outputFile.absolutePath, "video")
+            } finally {
+                if (needsReset) {
+                    MPVLib.setPropertyDouble("video-scale-x", savedScaleX)
+                    MPVLib.setPropertyDouble("video-scale-y", savedScaleY)
+                    MPVLib.setPropertyString("glsl-shaders", savedShaders)
+                }
+            }
+            true
+        } catch (e: Exception) {
+            Log.e("MPVPlayerEngine", "Failed to take video screenshot via MPVLib", e)
+            false
+        }
+    }
+
     private var ambientShaderFile: File? = null
     private var ambientShaderSeq = 0
     private var lastCompiledShaderCode: String? = null
