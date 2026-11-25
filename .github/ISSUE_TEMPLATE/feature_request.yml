@@ -1,0 +1,24 @@
+name: Feature Request
+description: Suggest a new feature or enhancement for Nosved Player
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: A clear and concise description of the feature you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use Case / Problem
+      description: Why is this feature useful or what problem does it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional Context
+      description: Mockups, reference links, or implementation ideas (optional).
