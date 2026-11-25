@@ -146,6 +146,12 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
     private val _decoderFrameDropCount = MutableStateFlow(0L)
     override val decoderFrameDropCount: StateFlow<Long> = _decoderFrameDropCount.asStateFlow()
 
+    private val _isFirstFrameRendered = MutableStateFlow(false)
+    override val isFirstFrameRendered: StateFlow<Boolean> = _isFirstFrameRendered.asStateFlow()
+
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val ambientStretchRunnable = Runnable { updateAmbientStretch() }
+
     private var lastTimePosDispatchMs = 0L
     @Volatile
     private var isScrubbingOrSeeking = false
@@ -427,6 +433,7 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
         _hdrType.value = HdrType.NONE
         _frameDropCount.value = 0L
         _decoderFrameDropCount.value = 0L
+        _isFirstFrameRendered.value = false
 
         cachedGamma = null
         cachedColormatrix = null
@@ -1499,7 +1506,14 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
         }
     }
 
+    private fun scheduleDebouncedAmbientStretch() {
+        if (!isAmbientEnabledInternal || isAmbientSuppressed) return
+        mainHandler.removeCallbacks(ambientStretchRunnable)
+        mainHandler.postDelayed(ambientStretchRunnable, 120L)
+    }
+
     private fun clearAmbientShader() {
+        mainHandler.removeCallbacks(ambientStretchRunnable)
         try {
             MPVLib.setPropertyDouble("video-scale-x", 1.0)
             MPVLib.setPropertyDouble("video-scale-y", 1.0)
@@ -1519,6 +1533,7 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
 
     override fun release() {
         Log.d("MPVPlayerEngine", "Releasing MPVPlayerEngine resources")
+        mainHandler.removeCallbacks(ambientStretchRunnable)
         if (activeInstance === this) {
             activeInstance = null
         }
@@ -1561,13 +1576,13 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
             "osd-width" -> {
                 if (lastOsdWidth != value) {
                     lastOsdWidth = value
-                    if (isAmbientEnabledInternal && !isAmbientSuppressed) updateAmbientStretch()
+                    scheduleDebouncedAmbientStretch()
                 }
             }
             "osd-height" -> {
                 if (lastOsdHeight != value) {
                     lastOsdHeight = value
-                    if (isAmbientEnabledInternal && !isAmbientSuppressed) updateAmbientStretch()
+                    scheduleDebouncedAmbientStretch()
                 }
             }
             "video-params/rotate" -> {
@@ -1693,6 +1708,9 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
             "time-pos" -> {
                 if (value > 0.0) {
                     PerfTracer.markFirstVideoFrameRendered("time_pos")
+                    if (!_isFirstFrameRendered.value) {
+                        _isFirstFrameRendered.value = true
+                    }
                 }
                 val now = android.os.SystemClock.uptimeMillis()
                 val targetMs = (value * 1000).toLong()
@@ -1756,6 +1774,9 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
             }
             MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
                 PerfTracer.markFirstVideoFrameRendered("playback_restart")
+                if (!_isFirstFrameRendered.value) {
+                    _isFirstFrameRendered.value = true
+                }
                 // Do not re-query track lists during seek / playback restart.
             }
             16 -> { // MPV_EVENT_TRACKS_CHANGED

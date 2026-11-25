@@ -32,6 +32,8 @@ interface PlayerEngine {
     val hdrType: StateFlow<HdrType>
     val frameDropCount: StateFlow<Long>
     val decoderFrameDropCount: StateFlow<Long>
+    val isFirstFrameRendered: StateFlow<Boolean>
+        get() = kotlinx.coroutines.flow.MutableStateFlow(true)
 
     fun loadVideo(uri: Uri, isAviHint: Boolean? = null)
     fun play()

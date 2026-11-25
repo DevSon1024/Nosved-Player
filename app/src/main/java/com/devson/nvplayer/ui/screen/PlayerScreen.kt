@@ -192,18 +192,49 @@ fun PlayerScreen(
         ?: activeViewModel?.let { vm -> { vm.bufferedPosition.value } }
         ?: { bufferedPosition }
 
-    val effectiveMediaTitle = if (engineMediaTitle.isNotBlank()) {
-        engineMediaTitle
-    } else {
-        activeViewModel?.mediaTitle?.value ?: ""
-    }
+    val resolvedDuration by (activeViewModel?.duration ?: remember(duration) { MutableStateFlow(duration) }).collectAsStateWithLifecycle()
+    val effectiveDuration = if (duration > 0L) duration else resolvedDuration
+    val resolvedPlaybackSpeed by (activeViewModel?.playbackSpeed ?: remember(playbackSpeed) { MutableStateFlow(playbackSpeed) }).collectAsStateWithLifecycle()
+    val effectivePlaybackSpeed = if (activeViewModel != null) resolvedPlaybackSpeed else playbackSpeed
+    val resolvedHasNext by (activeViewModel?.hasNext ?: remember(hasNext) { MutableStateFlow(hasNext) }).collectAsStateWithLifecycle()
+    val effectiveHasNext = if (activeViewModel != null) resolvedHasNext else hasNext
+    val resolvedHasPrevious by (activeViewModel?.hasPrevious ?: remember(hasPrevious) { MutableStateFlow(hasPrevious) }).collectAsStateWithLifecycle()
+    val effectiveHasPrevious = if (activeViewModel != null) resolvedHasPrevious else hasPrevious
+    val resolvedIsHwSupported by (activeViewModel?.isHwSupported ?: remember(isHwSupported) { MutableStateFlow(isHwSupported) }).collectAsStateWithLifecycle()
+    val effectiveIsHwSupported = if (activeViewModel != null) resolvedIsHwSupported else isHwSupported
+    val effectiveCurrentDecoder = if (!effectiveIsHwSupported) DecoderMode.SW.displayName else if (activeViewModel != null) playbackSettings.decoderMode.displayName else currentDecoder
+    val resolvedMediaTitle by (activeViewModel?.mediaTitle ?: remember(engineMediaTitle) { MutableStateFlow(engineMediaTitle) }).collectAsStateWithLifecycle()
+    val effectiveMediaTitle = engineMediaTitle.ifBlank { resolvedMediaTitle }
+    val resolvedSubtitleTracks by (activeViewModel?.subtitleTracks ?: remember(subtitleTracks) { MutableStateFlow(subtitleTracks) }).collectAsStateWithLifecycle()
+    val effectiveSubtitleTracks = if (activeViewModel != null) resolvedSubtitleTracks else subtitleTracks
+    val resolvedAudioTracks by (activeViewModel?.audioTracks ?: remember(audioTracks) { MutableStateFlow(audioTracks) }).collectAsStateWithLifecycle()
+    val effectiveAudioTracks = if (activeViewModel != null) resolvedAudioTracks else audioTracks
+    val resolvedAudioBoosterEnabled by (activeViewModel?.audioBoosterEnabled ?: remember(audioBoosterEnabled) { MutableStateFlow(audioBoosterEnabled) }).collectAsStateWithLifecycle()
+    val effectiveAudioBoosterEnabled = if (activeViewModel != null) resolvedAudioBoosterEnabled else audioBoosterEnabled
+    val resolvedAudioBoostVolume by (activeViewModel?.audioBoostVolume ?: remember(audioBoostVolume) { MutableStateFlow(audioBoostVolume) }).collectAsStateWithLifecycle()
+    val effectiveAudioBoostVolume = if (activeViewModel != null) resolvedAudioBoostVolume else audioBoostVolume
+    val resolvedChapters by (activeViewModel?.chapters ?: remember(chapters) { MutableStateFlow(chapters) }).collectAsStateWithLifecycle()
+    val effectiveChapters = if (activeViewModel != null) resolvedChapters else chapters
+    val resolvedIsNetworkStream by (activeViewModel?.isNetworkStream ?: remember(isNetworkStream) { MutableStateFlow(isNetworkStream) }).collectAsStateWithLifecycle()
+    val effectiveIsNetworkStream = if (activeViewModel != null) resolvedIsNetworkStream else isNetworkStream
+    val resolvedHdrType by (activeViewModel?.hdrType ?: remember(hdrType) { MutableStateFlow(hdrType) }).collectAsStateWithLifecycle()
+    val effectiveHdrType = if (activeViewModel != null) resolvedHdrType else hdrType
+    val resolvedIsDynamicSpeedActive by (activeViewModel?.isDynamicSpeedActive ?: remember(isDynamicSpeedActive) { MutableStateFlow(isDynamicSpeedActive) }).collectAsStateWithLifecycle()
+    val effectiveIsDynamicSpeedActive = if (activeViewModel != null) resolvedIsDynamicSpeedActive else isDynamicSpeedActive
+    val resolvedQueueList by (activeViewModel?.queueList ?: remember(queueList) { MutableStateFlow(queueList) }).collectAsStateWithLifecycle()
+    val effectiveQueueList = if (activeViewModel != null) resolvedQueueList else queueList
+    val resolvedCurrentVideoId by (activeViewModel?.currentVideoId ?: remember(currentVideoId) { MutableStateFlow(currentVideoId) }).collectAsStateWithLifecycle()
+    val effectiveCurrentVideoId = if (activeViewModel != null) resolvedCurrentVideoId else currentVideoId
+    val resolvedIsQueueVisible by (activeViewModel?.isQueueVisible ?: remember(isQueueVisible) { MutableStateFlow(isQueueVisible) }).collectAsStateWithLifecycle()
+    val effectiveIsQueueVisible = if (activeViewModel != null) resolvedIsQueueVisible else isQueueVisible
+    val isFirstFrameRendered by (activeViewModel?.isFirstFrameRendered ?: remember { MutableStateFlow(true) }).collectAsStateWithLifecycle()
+
     val effectiveUri = currentUri ?: activeViewModel?.currentUri?.value
     val effectiveWidth = if (videoWidth > 0L) videoWidth else (activeViewModel?.videoWidth?.value ?: 0L)
     val effectiveHeight = if (videoHeight > 0L) videoHeight else (activeViewModel?.videoHeight?.value ?: 0L)
-    val effectiveDuration = if (duration > 0L) duration else (activeViewModel?.duration?.value ?: 0L)
 
-    val currentVideo = remember(currentVideoId, effectiveUri, effectiveMediaTitle, effectiveDuration, effectiveWidth, effectiveHeight, queueList) {
-        queueList.firstOrNull { it.uri == currentVideoId || (effectiveUri != null && it.uri == effectiveUri.toString()) }
+    val currentVideo = remember(effectiveCurrentVideoId, effectiveUri, effectiveMediaTitle, effectiveDuration, effectiveWidth, effectiveHeight, effectiveQueueList) {
+        effectiveQueueList.firstOrNull { it.uri == effectiveCurrentVideoId || (effectiveUri != null && it.uri == effectiveUri.toString()) }
             ?: effectiveUri?.let { uri ->
                 Video(
                     uri = uri.toString(),
@@ -471,7 +502,7 @@ fun PlayerScreen(
             activeViewModel?.exitFrameCaptureMode()
         } else if (isLocked) {
             showUnlockButton = true
-        } else if (isQueueVisible) {
+        } else if (effectiveIsQueueVisible) {
             onQueueVisibleChange(false)
         } else if (showSubtitleSettingsSideSheet) {
             showSubtitleSettingsSideSheet = false
@@ -490,17 +521,21 @@ fun PlayerScreen(
         }
     }
 
-    // Restore saved brightness and volume on startup
+    // Restore saved brightness immediately; defer non-critical volume/service IPC past Frame 1 rotation
     LaunchedEffect(Unit) {
         activity?.let { act ->
             val lp = act.window.attributes
-            if (playbackSettings.saveBrightnessLevel && savedBrightness >= 0f) {
-                lp.screenBrightness = savedBrightness
+            val targetBrightness = if (playbackSettings.saveBrightnessLevel && savedBrightness >= 0f) {
+                savedBrightness
             } else {
-                lp.screenBrightness = -1.0f
+                -1.0f
             }
-            act.window.attributes = lp
+            if (lp.screenBrightness != targetBrightness) {
+                lp.screenBrightness = targetBrightness
+                act.window.attributes = lp
+            }
         }
+        delay(120L)
         if (savedVolume >= 0) {
             val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
             audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, savedVolume.coerceIn(0, maxVol), 0)
@@ -513,6 +548,11 @@ fun PlayerScreen(
 
     // Dynamically adjust screen orientation based on user setting or video dimensions
     LaunchedEffect(videoWidth, videoHeight, videoRotation, preFetchedMetadata, playbackSettings.orientationMode) {
+        if (playbackSettings.orientationMode == OrientationMode.SYSTEM_DEFAULT &&
+            preFetchedMetadata == null && (videoWidth <= 0L || videoHeight <= 0L)
+        ) {
+            return@LaunchedEffect
+        }
         var currentContext = context
         while (currentContext is ContextWrapper) {
             if (currentContext is Activity) {
@@ -673,45 +713,16 @@ fun PlayerScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        val currentOnSurfaceReady by rememberUpdatedState(onSurfaceReady)
-
-        // ALWAYS keep the AndroidView in the hierarchy so that surface attaches immediately.
-        // graphicsLayer applies the zoom/pan state driven by GestureOverlay's onZoomChange.
-        // No `transformable` modifier here - it would never receive events because
-        // GestureOverlay sits on top and captures all touches first.
-        AndroidView(
-            factory = { ctx ->
-                MPVSurfaceView(ctx).apply {
-                    onSurfaceCreatedListener = {
-                        currentOnSurfaceReady()
-                    }
-                }
-            },
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer(
-                    scaleX = videoScale,
-                    scaleY = videoScale,
-                    translationX = videoOffset.x,
-                    translationY = videoOffset.y
-                )
+        PlayerVideoSurface(
+            onSurfaceReady = onSurfaceReady,
+            videoScale = videoScale,
+            videoOffset = videoOffset,
+            playbackState = playbackState,
+            isFirstFrameRendered = isFirstFrameRendered
         )
 
         when (playbackState) {
-            is PlayerState.Idle -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary,
-                        strokeWidth = 4.dp,
-                        modifier = Modifier.size(52.dp)
-                    )
-                }
-            }
+            is PlayerState.Idle -> Unit
 
             is PlayerState.Error -> {
                 Box(
@@ -767,8 +778,8 @@ fun PlayerScreen(
                             isPlaying = isPlaying,
                             currentPosition = 0L,
                             currentPositionProvider = posProvider,
-                            duration = duration,
-                            playbackSpeed = playbackSpeed,
+                            duration = effectiveDuration,
+                            playbackSpeed = effectivePlaybackSpeed,
                             savedBrightness = savedBrightness,
                             savedVolume = savedVolume,
                             onPlayPauseToggle = onPlayPauseToggle,
@@ -785,10 +796,10 @@ fun PlayerScreen(
                             onShowMuteIcon = {},
                             onTakeVideoScreenshot = onTakeVideoScreenshot,
                             onZoomChange = onZoomChange,
-                            audioBoosterEnabled = audioBoosterEnabled,
-                            audioBoostVolume = audioBoostVolume,
+                            audioBoosterEnabled = effectiveAudioBoosterEnabled,
+                            audioBoostVolume = effectiveAudioBoostVolume,
                             onSetAudioBoostVolume = onSetAudioBoostVolume,
-                            isDynamicSpeedActive = isDynamicSpeedActive,
+                            isDynamicSpeedActive = effectiveIsDynamicSpeedActive,
                             onSetDynamicSpeedActive = onSetDynamicSpeedActive,
                             onSaveTapAndHoldSpeed = settingsActions.onUpdateTapAndHoldSpeed
                         )
@@ -812,7 +823,7 @@ fun PlayerScreen(
                             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top)
                         ) {
                             PersistentTopBar(
-                                duration = duration,
+                                duration = effectiveDuration,
                                 positionProvider = posProvider,
                                 showRemainingTime = playbackSettings.showRemainingTime,
                                 showBatteryClock = playbackSettings.showBatteryClockOverlay
@@ -821,13 +832,13 @@ fun PlayerScreen(
 
                         // Dynamic Speed Overlay
                         AnimatedVisibility(
-                            visible = isDynamicSpeedActive && isPlaying,
+                            visible = effectiveIsDynamicSpeedActive && isPlaying,
                             enter = fadeIn(animationSpec = tween(150)) +
                                     scaleIn(initialScale = 0.8f, animationSpec = tween(150)),
                             exit = fadeOut(animationSpec = tween(150)) +
                                     scaleOut(targetScale = 0.8f, animationSpec = tween(150))
                         ) {
-                            SpeedSliderHUD(playbackSpeed = playbackSpeed)
+                            SpeedSliderHUD(playbackSpeed = effectivePlaybackSpeed)
                         }
                     }
 
@@ -846,8 +857,8 @@ fun PlayerScreen(
                             isStatsOverlayActive = showStatsOverlay || playbackSettings.showStatsOverlay,
                             currentPositionProvider = posProvider,
                             bufferedPositionProvider = bufProvider,
-                            isNetworkStream = isNetworkStream,
-                            duration = duration,
+                            isNetworkStream = effectiveIsNetworkStream,
+                            duration = effectiveDuration,
                             isDragging = isDragging,
                             onDraggingChanged = { isDragging = it },
                             onPlayPauseToggle = onPlayPauseToggle,
@@ -861,8 +872,8 @@ fun PlayerScreen(
                             onShowChapters = {
                                 showChaptersSideSheet = true
                             },
-                            hasChapters = chapters.isNotEmpty(),
-                            currentDecoder = currentDecoder,
+                            hasChapters = effectiveChapters.isNotEmpty(),
+                            currentDecoder = effectiveCurrentDecoder,
                             onShowDecoder = {
                                 showDecoderSideSheet = true
                             },
@@ -873,10 +884,10 @@ fun PlayerScreen(
                                 showAudioSettingsSideSheet = true
                             },
                             onBackClick = handleBack,
-                            playbackSpeed = playbackSpeed,
+                            playbackSpeed = effectivePlaybackSpeed,
                             seekBarStyle = seekBarStyle,
-                            hasNext = hasNext,
-                            hasPrevious = hasPrevious,
+                            hasNext = effectiveHasNext,
+                            hasPrevious = effectiveHasPrevious,
                             onNextClick = onNextClick,
                             onPrevClick = onPrevClick,
                             showSeekButtons = playbackSettings.showSeekButtons,
@@ -925,7 +936,7 @@ fun PlayerScreen(
                             resolutionLabel = resolutionLabel,
                             videoCodecLabel = videoCodecLabel,
                             fileSizeLabel = fileSizeLabel,
-                            hdrType = hdrType,
+                            hdrType = effectiveHdrType,
                             modifier = Modifier
                         )
                     }
@@ -1024,7 +1035,7 @@ fun PlayerScreen(
             showDecoderSideSheet ||
             showEnhanceSettingsSideSheet
 
-        if (!isInPipMode && isNetworkStream) {
+        if (!isInPipMode && effectiveIsNetworkStream) {
             AnimatedVisibility(
                 visible = controlsVisible && !isLocked && !isAnySideSheetVisible,
                 enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
@@ -1064,15 +1075,15 @@ fun PlayerScreen(
             onDismissEnhanceSheet = { showEnhanceSettingsSideSheet = false },
             playbackSettings = playbackSettings,
             currentVideo = currentVideo,
-            playbackSpeed = playbackSpeed,
+            playbackSpeed = effectivePlaybackSpeed,
             currentPositionProvider = posProvider,
-            isHwSupported = isHwSupported,
-            subtitleTracks = subtitleTracks,
-            audioTracks = audioTracks,
-            audioBoosterEnabled = audioBoosterEnabled,
+            isHwSupported = effectiveIsHwSupported,
+            subtitleTracks = effectiveSubtitleTracks,
+            audioTracks = effectiveAudioTracks,
+            audioBoosterEnabled = effectiveAudioBoosterEnabled,
             activeAudioDecoder = activeAudioDecoder,
             audioDecoderError = audioDecoderError,
-            chapters = chapters,
+            chapters = effectiveChapters,
             settingsActions = settingsActions,
             subtitleActions = subtitleActions,
             enhanceActions = enhanceActions,
@@ -1131,17 +1142,71 @@ fun PlayerScreen(
             }
         }
 
-        if (!isInPipMode && !isLocked && queueList.isNotEmpty() && playbackSettings.showUpNextQueue) {
+        if (!isInPipMode && !isLocked && effectiveQueueList.isNotEmpty() && playbackSettings.showUpNextQueue) {
             PlayerUpNextQueuePanel(
-                isQueueVisible = isQueueVisible,
+                isQueueVisible = effectiveIsQueueVisible,
                 queueLayoutMode = playbackSettings.queueLayoutMode,
-                queueList = queueList,
-                currentVideoId = currentVideoId,
+                queueList = effectiveQueueList,
+                currentVideoId = effectiveCurrentVideoId,
                 onQueueVisibleChange = onQueueVisibleChange,
                 onUpdateQueueLayoutMode = onUpdateQueueLayoutMode,
                 onQueueVideoClick = onQueueVideoClick,
                 modifier = Modifier.fillMaxSize()
             )
+        }
+    }
+}
+
+@Composable
+private fun PlayerVideoSurface(
+    onSurfaceReady: () -> Unit,
+    videoScale: Float,
+    videoOffset: Offset,
+    playbackState: PlayerState,
+    isFirstFrameRendered: Boolean
+) {
+    val currentOnSurfaceReady by rememberUpdatedState(onSurfaceReady)
+
+    // Keep AndroidView isolated from UI/metadata recompositions so surface stays stable during startup & rotation.
+    AndroidView(
+        factory = { ctx ->
+            MPVSurfaceView(ctx).apply {
+                onSurfaceCreatedListener = {
+                    currentOnSurfaceReady()
+                }
+            }
+        },
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer(
+                scaleX = videoScale,
+                scaleY = videoScale,
+                translationX = videoOffset.x,
+                translationY = videoOffset.y
+            )
+    )
+
+    // Cover unscaled/black surface frames until the first video frame renders
+    val showSurfaceCover = playbackState is PlayerState.Idle ||
+        (playbackState is PlayerState.Loading && !isFirstFrameRendered)
+    AnimatedVisibility(
+        visible = showSurfaceCover,
+        enter = EnterTransition.None,
+        exit = fadeOut(animationSpec = tween(150))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black),
+            contentAlignment = Alignment.Center
+        ) {
+            if (playbackState is PlayerState.Idle) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.primary,
+                    strokeWidth = 4.dp,
+                    modifier = Modifier.size(52.dp)
+                )
+            }
         }
     }
 }

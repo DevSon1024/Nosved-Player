@@ -93,6 +93,7 @@ class PlayerViewModel(
     val hdrType: StateFlow<HdrType> = playerEngine.hdrType
     val frameDropCount: StateFlow<Long> = playerEngine.frameDropCount
     val decoderFrameDropCount: StateFlow<Long> = playerEngine.decoderFrameDropCount
+    val isFirstFrameRendered: StateFlow<Boolean> = playerEngine.isFirstFrameRendered
 
     @Volatile
     private var lastSeekActionTimeMs = 0L

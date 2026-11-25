@@ -3,8 +3,14 @@ package com.devson.nvplayer.ui.navigation
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.net.Uri
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.devson.nvplayer.data.repository.SoftButtonMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -156,6 +162,29 @@ fun AppNavigation(
     val showBottomBar = currentRoute in topLevelRoutes && !isSelectionActive
     val playbackSettings by settingsViewModel.playbackSettings.collectAsStateWithLifecycle()
 
+    fun preparePlayerWindowForEntry(isLandscape: Boolean?) {
+        context.findActivity()?.let { act ->
+            if (playbackSettings.softButtonMode != SoftButtonMode.SHOW) {
+                val insetsController = WindowCompat.getInsetsController(act.window, act.window.decorView)
+                insetsController.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                insetsController.hide(
+                    WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars()
+                )
+            }
+            if (isLandscape != null) {
+                val target = if (isLandscape) {
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+                if (act.requestedOrientation != target) {
+                    act.requestedOrientation = target
+                }
+            }
+        }
+    }
+
     fun navigateToPlayer(video: Video, queue: List<Video>, initialPositionMs: Long = 0L) {
         PerfTracer.markVideoClick(video.uri)
         val isLandscape = when (playbackSettings.orientationMode) {
@@ -165,17 +194,7 @@ fun AppNavigation(
                 video.width > 0 && video.height > 0 && video.width > video.height
             }
         }
-
-        context.findActivity()?.let { act ->
-            val target = if (isLandscape) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            }
-            if (act.requestedOrientation != target) {
-                act.requestedOrientation = target
-            }
-        }
+        preparePlayerWindowForEntry(isLandscape)
 
         val playerVm = playerViewModel()
         playerVm.setQueue(queue)
@@ -197,21 +216,12 @@ fun AppNavigation(
     }
 
     val onNavigateToPlayerStream: (Uri, List<Video>) -> Unit = { uri, queue ->
-        if (playbackSettings.orientationMode == OrientationMode.LANDSCAPE ||
-            playbackSettings.orientationMode == OrientationMode.AUTO
-        ) {
-            context.findActivity()?.let { act ->
-                if (act.requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
-                    act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                }
-            }
-        } else if (playbackSettings.orientationMode == OrientationMode.PORTRAIT) {
-            context.findActivity()?.let { act ->
-                if (act.requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) {
-                    act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                }
-            }
+        val isLandscape = when (playbackSettings.orientationMode) {
+            OrientationMode.LANDSCAPE, OrientationMode.AUTO -> true
+            OrientationMode.PORTRAIT -> false
+            OrientationMode.SYSTEM_DEFAULT -> null
         }
+        preparePlayerWindowForEntry(isLandscape)
 
         val playerVm = playerViewModel()
         playerVm.setQueue(queue)
@@ -991,42 +1001,23 @@ fun AppNavigation(
 
         composable(
             route = "player",
-            enterTransition = { fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing)) },
-            exitTransition = { fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing)) },
-            popEnterTransition = { fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing)) },
-            popExitTransition = { fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing)) }
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None }
         ) {
             val playerVm = playerViewModel()
             val playbackState by playerVm.playbackState.collectAsStateWithLifecycle()
             val isPlaying by playerVm.isPlaying.collectAsStateWithLifecycle()
-            val duration by playerVm.duration.collectAsStateWithLifecycle()
             val currentUri by playerVm.currentUri.collectAsStateWithLifecycle()
             val videoWidth by playerVm.videoWidth.collectAsStateWithLifecycle()
             val videoHeight by playerVm.videoHeight.collectAsStateWithLifecycle()
             val videoRotation by playerVm.videoRotation.collectAsStateWithLifecycle()
             val preFetchedMetadata by playerVm.preFetchedMetadata.collectAsStateWithLifecycle()
-            val playbackSpeed by playerVm.playbackSpeed.collectAsStateWithLifecycle()
             val savedBrightness by playerVm.savedBrightness.collectAsStateWithLifecycle()
             val savedVolume by playerVm.savedVolume.collectAsStateWithLifecycle()
             val playbackSettings by settingsViewModel.playbackSettings.collectAsStateWithLifecycle()
             val seekBarStyle = playbackSettings.seekBarStyle
-            val hasNext by playerVm.hasNext.collectAsStateWithLifecycle()
-            val hasPrevious by playerVm.hasPrevious.collectAsStateWithLifecycle()
-            val isHwSupported by playerVm.isHwSupported.collectAsStateWithLifecycle()
-            val engineMediaTitle by playerVm.mediaTitle.collectAsStateWithLifecycle()
-
-            val subtitleTracks by playerVm.subtitleTracks.collectAsStateWithLifecycle()
-            val audioTracks by playerVm.audioTracks.collectAsStateWithLifecycle()
-            val audioBoosterEnabled by playerVm.audioBoosterEnabled.collectAsStateWithLifecycle()
-            val audioBoostVolume by playerVm.audioBoostVolume.collectAsStateWithLifecycle()
-            val chapters by playerVm.chapters.collectAsStateWithLifecycle()
-            val isNetworkStream by playerVm.isNetworkStream.collectAsStateWithLifecycle()
-            val hdrType by playerVm.hdrType.collectAsStateWithLifecycle()
-
-            val isDynamicSpeedActive by playerVm.isDynamicSpeedActive.collectAsStateWithLifecycle()
-            val queueList by playerVm.queueList.collectAsStateWithLifecycle()
-            val currentVideoId by playerVm.currentVideoId.collectAsStateWithLifecycle()
-            val isQueueVisible by playerVm.isQueueVisible.collectAsStateWithLifecycle()
 
             val settingsActions = remember(playerVm, settingsViewModel) {
                 PlayerSettingsActions(
@@ -1092,26 +1083,22 @@ fun AppNavigation(
             }
 
             PlayerScreen(
-                isDynamicSpeedActive = isDynamicSpeedActive,
                 onSetDynamicSpeedActive = { playerVm.setDynamicSpeedActive(it) },
                 networkSpeedBpsProvider = { playerVm.networkSpeedBytesPerSec.value },
                 bufferDurationSecProvider = { playerVm.bufferDurationSeconds.value },
-                engineMediaTitle = engineMediaTitle,
-                isNetworkStream = isNetworkStream,
                 currentPositionProvider = { playerVm.currentPosition.value },
                 bufferedPositionProvider = { playerVm.bufferedPosition.value },
                 viewModel = playerVm,
-                audioBoostVolume = audioBoostVolume,
                 onSetAudioBoostVolume = { playerVm.setAudioBoostVolume(it) },
                 playbackState = playbackState,
                 isPlaying = isPlaying,
-                duration = duration,
+                duration = 0L,
                 currentUri = currentUri,
                 videoWidth = videoWidth,
                 videoHeight = videoHeight,
                 videoRotation = videoRotation,
                 preFetchedMetadata = preFetchedMetadata,
-                playbackSpeed = playbackSpeed,
+                playbackSpeed = 1.0f,
                 savedBrightness = savedBrightness,
                 savedVolume = savedVolume,
                 onPlayPauseToggle = { playerVm.togglePlayback() },
@@ -1131,34 +1118,22 @@ fun AppNavigation(
                 onSaveBrightness = { playerVm.saveBrightness(it) },
                 onSaveVolume = { playerVm.saveVolume(it) },
                 seekBarStyle = seekBarStyle,
-                hasNext = hasNext,
-                hasPrevious = hasPrevious,
                 onNextClick = { playerVm.playNext() },
                 onPrevClick = { playerVm.playPrevious() },
-                subtitleTracks = subtitleTracks,
-                audioTracks = audioTracks,
-                audioBoosterEnabled = audioBoosterEnabled,
                 onToggleAudioBooster = { playerVm.toggleAudioBooster(it) },
                 playbackSettings = playbackSettings,
                 settingsActions = settingsActions,
                 subtitleActions = subtitleActions,
                 enhanceActions = enhanceActions,
                 onTakeVideoScreenshot = { playerVm.takeVideoScreenshot() },
-                chapters = chapters,
                 onSelectChapter = { playerVm.selectChapter(it) },
-                currentDecoder = if (!isHwSupported) DecoderMode.SW.displayName else playbackSettings.decoderMode.displayName,
-                isHwSupported = isHwSupported,
                 onUpdateDecoderMode = { playerVm.updateDecoderMode(it) },
                 onCycleAspectMode = { playerVm.cycleAspectMode() },
                 isInPipMode = isInPipMode,
                 onEnterPip = onEnterPip,
-                queueList = queueList,
-                currentVideoId = currentVideoId,
-                isQueueVisible = isQueueVisible,
                 onQueueVisibleChange = { playerVm.setQueueVisible(it) },
                 onQueueVideoClick = { playerVm.selectQueueVideo(it) },
-                onUpdateQueueLayoutMode = { settingsViewModel.updateQueueLayoutMode(it) },
-                hdrType = hdrType
+                onUpdateQueueLayoutMode = { settingsViewModel.updateQueueLayoutMode(it) }
             )
         }
     }
