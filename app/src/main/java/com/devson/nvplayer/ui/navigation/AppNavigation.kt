@@ -24,6 +24,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.devson.nvplayer.ui.navigation.components.CapsuleNavigationBar
@@ -161,6 +169,7 @@ fun AppNavigation(
     val topLevelOrder = remember { listOf("library", "video_list", "vault", "settings") }
     val showBottomBar = currentRoute in topLevelRoutes && !isSelectionActive
     val playbackSettings by settingsViewModel.playbackSettings.collectAsStateWithLifecycle()
+    val isLiquidGlassEnabled by settingsViewModel.isLiquidGlassEnabled.collectAsStateWithLifecycle()
 
     fun preparePlayerWindowForEntry(isLandscape: Boolean?) {
         context.findActivity()?.let { act ->
@@ -247,7 +256,8 @@ fun AppNavigation(
     }
 
     val navigateToTopLevel: (String) -> Unit = { targetRoute ->
-        if (currentRoute == targetRoute) {
+        val activeRoute = navController.currentBackStackEntry?.destination?.route ?: currentRoute
+        if (activeRoute == targetRoute) {
             if (targetRoute == "video_list") {
                 videoListViewModel.selectFolder(null)
                 videoListViewModel.setSelectionActive(false)
@@ -316,106 +326,133 @@ fun AppNavigation(
         }
     }
 
+    val backdropLayer = rememberGraphicsLayer()
+    var containerOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
+
     Box(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { coords ->
+                containerOffsetInRoot = coords.positionInRoot()
+            }
     ) {
-        NavHost(
-            navController = navController,
-            startDestination = startDestination,
-            modifier = Modifier.fillMaxSize(),
-        enterTransition = {
-            if (targetState.destination.route == "player" || initialState.destination.route == "player") {
-                fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing))
-            } else {
-                val initialRoute = initialState.destination.route
-                val targetRoute = targetState.destination.route
-                val initialIndex = topLevelOrder.indexOf(initialRoute)
-                val targetIndex = topLevelOrder.indexOf(targetRoute)
-                val towards = if (initialIndex != -1 && targetIndex != -1) {
-                    if (targetIndex > initialIndex) {
-                        AnimatedContentTransitionScope.SlideDirection.Left
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (showBottomBar && isLiquidGlassEnabled) {
+                        Modifier.drawWithContent {
+                            backdropLayer.record {
+                                this@drawWithContent.drawContent()
+                            }
+                            drawLayer(backdropLayer)
+                        }
                     } else {
-                        AnimatedContentTransitionScope.SlideDirection.Right
+                        Modifier
                     }
-                } else {
-                    AnimatedContentTransitionScope.SlideDirection.Left
-                }
-                slideIntoContainer(
-                    towards = towards,
-                    animationSpec = tween(180, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(150, easing = LinearEasing))
-            }
-        },
-        exitTransition = {
-            if (targetState.destination.route == "player" || initialState.destination.route == "player") {
-                fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
-            } else {
-                val initialRoute = initialState.destination.route
-                val targetRoute = targetState.destination.route
-                val initialIndex = topLevelOrder.indexOf(initialRoute)
-                val targetIndex = topLevelOrder.indexOf(targetRoute)
-                val towards = if (initialIndex != -1 && targetIndex != -1) {
-                    if (targetIndex > initialIndex) {
-                        AnimatedContentTransitionScope.SlideDirection.Left
+                )
+        ) {
+            NavHost(
+                navController = navController,
+                startDestination = startDestination,
+                modifier = Modifier.fillMaxSize(),
+                enterTransition = {
+                    if (targetState.destination.route == "player" || initialState.destination.route == "player") {
+                        fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing))
                     } else {
-                        AnimatedContentTransitionScope.SlideDirection.Right
+                        val initialRoute = initialState.destination.route
+                        val targetRoute = targetState.destination.route
+                        val initialIndex = topLevelOrder.indexOf(initialRoute)
+                        val targetIndex = topLevelOrder.indexOf(targetRoute)
+                        val towards = if (initialIndex != -1 && targetIndex != -1) {
+                            if (targetIndex > initialIndex) {
+                                AnimatedContentTransitionScope.SlideDirection.Left
+                            } else {
+                                AnimatedContentTransitionScope.SlideDirection.Right
+                            }
+                        } else {
+                            AnimatedContentTransitionScope.SlideDirection.Left
+                        }
+                        slideIntoContainer(
+                            towards = towards,
+                            animationSpec = tween(240, easing = FastOutSlowInEasing),
+                            initialOffset = { it / 6 }
+                        ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
                     }
-                } else {
-                    AnimatedContentTransitionScope.SlideDirection.Left
-                }
-                slideOutOfContainer(
-                    towards = towards,
-                    animationSpec = tween(180, easing = FastOutSlowInEasing)
-                ) + fadeOut(animationSpec = tween(130, easing = LinearEasing))
-            }
-        },
-        popEnterTransition = {
-            if (initialState.destination.route == "player" || targetState.destination.route == "player") {
-                fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing))
-            } else {
-                val initialRoute = initialState.destination.route
-                val targetRoute = targetState.destination.route
-                val initialIndex = topLevelOrder.indexOf(initialRoute)
-                val targetIndex = topLevelOrder.indexOf(targetRoute)
-                val towards = if (initialIndex != -1 && targetIndex != -1) {
-                    if (targetIndex > initialIndex) {
-                        AnimatedContentTransitionScope.SlideDirection.Left
+                },
+                exitTransition = {
+                    if (targetState.destination.route == "player" || initialState.destination.route == "player") {
+                        fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
                     } else {
-                        AnimatedContentTransitionScope.SlideDirection.Right
+                        val initialRoute = initialState.destination.route
+                        val targetRoute = targetState.destination.route
+                        val initialIndex = topLevelOrder.indexOf(initialRoute)
+                        val targetIndex = topLevelOrder.indexOf(targetRoute)
+                        val towards = if (initialIndex != -1 && targetIndex != -1) {
+                            if (targetIndex > initialIndex) {
+                                AnimatedContentTransitionScope.SlideDirection.Left
+                            } else {
+                                AnimatedContentTransitionScope.SlideDirection.Right
+                            }
+                        } else {
+                            AnimatedContentTransitionScope.SlideDirection.Left
+                        }
+                        slideOutOfContainer(
+                            towards = towards,
+                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                            targetOffset = { it / 6 }
+                        ) + fadeOut(animationSpec = tween(180, easing = LinearEasing))
                     }
-                } else {
-                    AnimatedContentTransitionScope.SlideDirection.Right
-                }
-                slideIntoContainer(
-                    towards = towards,
-                    animationSpec = tween(180, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(150, easing = LinearEasing))
-            }
-        },
-        popExitTransition = {
-            if (initialState.destination.route == "player" || targetState.destination.route == "player") {
-                fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
-            } else {
-                val initialRoute = initialState.destination.route
-                val targetRoute = targetState.destination.route
-                val initialIndex = topLevelOrder.indexOf(initialRoute)
-                val targetIndex = topLevelOrder.indexOf(targetRoute)
-                val towards = if (initialIndex != -1 && targetIndex != -1) {
-                    if (targetIndex > initialIndex) {
-                        AnimatedContentTransitionScope.SlideDirection.Left
+                },
+                popEnterTransition = {
+                    if (initialState.destination.route == "player" || targetState.destination.route == "player") {
+                        fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing))
                     } else {
-                        AnimatedContentTransitionScope.SlideDirection.Right
+                        val initialRoute = initialState.destination.route
+                        val targetRoute = targetState.destination.route
+                        val initialIndex = topLevelOrder.indexOf(initialRoute)
+                        val targetIndex = topLevelOrder.indexOf(targetRoute)
+                        val towards = if (initialIndex != -1 && targetIndex != -1) {
+                            if (targetIndex > initialIndex) {
+                                AnimatedContentTransitionScope.SlideDirection.Left
+                            } else {
+                                AnimatedContentTransitionScope.SlideDirection.Right
+                            }
+                        } else {
+                            AnimatedContentTransitionScope.SlideDirection.Right
+                        }
+                        slideIntoContainer(
+                            towards = towards,
+                            animationSpec = tween(240, easing = FastOutSlowInEasing),
+                            initialOffset = { it / 6 }
+                        ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
                     }
-                } else {
-                    AnimatedContentTransitionScope.SlideDirection.Right
+                },
+                popExitTransition = {
+                    if (initialState.destination.route == "player" || targetState.destination.route == "player") {
+                        fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
+                    } else {
+                        val initialRoute = initialState.destination.route
+                        val targetRoute = targetState.destination.route
+                        val initialIndex = topLevelOrder.indexOf(initialRoute)
+                        val targetIndex = topLevelOrder.indexOf(targetRoute)
+                        val towards = if (initialIndex != -1 && targetIndex != -1) {
+                            if (targetIndex > initialIndex) {
+                                AnimatedContentTransitionScope.SlideDirection.Left
+                            } else {
+                                AnimatedContentTransitionScope.SlideDirection.Right
+                            }
+                        } else {
+                            AnimatedContentTransitionScope.SlideDirection.Right
+                        }
+                        slideOutOfContainer(
+                            towards = towards,
+                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                            targetOffset = { it / 6 }
+                        ) + fadeOut(animationSpec = tween(180, easing = LinearEasing))
+                    }
                 }
-                slideOutOfContainer(
-                    towards = towards,
-                    animationSpec = tween(180, easing = FastOutSlowInEasing)
-                ) + fadeOut(animationSpec = tween(130, easing = LinearEasing))
-            }
-        }
-    ) {
+            ) {
         composable("network_history") {
             NetworkHistoryScreen(
                 homeViewModel = homeViewModel,
@@ -491,7 +528,8 @@ fun AppNavigation(
                 vaultSecurityManager = vaultSecurityManager,
                 onNavigateToVault = {
                     navigateToTopLevel("vault")
-                }
+                },
+                liquidGlassEnabled = isLiquidGlassEnabled
             )
         }
 
@@ -1136,13 +1174,17 @@ fun AppNavigation(
                 onUpdateQueueLayoutMode = { settingsViewModel.updateQueueLayoutMode(it) }
             )
         }
-    }
+        }
+        }
 
         CapsuleNavigationBar(
             visible = showBottomBar,
             currentRoute = currentRoute,
             onNavigate = { route -> navigateToTopLevel(route) },
             onTabReselect = { route -> navigateToTopLevel(route) },
+            liquidGlassEnabled = isLiquidGlassEnabled,
+            backdropLayer = if (isLiquidGlassEnabled) backdropLayer else null,
+            containerOffsetInRoot = containerOffsetInRoot,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }

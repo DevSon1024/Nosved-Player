@@ -44,6 +44,9 @@ class PlaybackSettingsRepository(context: Context) {
             "is_navbar_transparent" -> {
                 _isNavBarTransparentFlow.value = prefs.getBoolean("is_navbar_transparent", true)
             }
+            "is_liquid_glass_enabled" -> {
+                _isLiquidGlassEnabledFlow.value = prefs.getBoolean("is_liquid_glass_enabled", true)
+            }
             "seek_duration_seconds", "seek_bar_style", "control_icon_size", "auto_play_enabled",
             "show_seek_buttons", "fastplay_speed", "orientation_mode", "fullscreen_mode", "soft_button_mode",
             "show_battery_clock_overlay",
@@ -110,6 +113,10 @@ class PlaybackSettingsRepository(context: Context) {
     private val _isNavBarTransparentFlow =
         MutableStateFlow(prefs.getBoolean("is_navbar_transparent", true))
     val isNavBarTransparentFlow: StateFlow<Boolean> = _isNavBarTransparentFlow.asStateFlow()
+
+    private val _isLiquidGlassEnabledFlow =
+        MutableStateFlow(prefs.getBoolean("is_liquid_glass_enabled", true))
+    val isLiquidGlassEnabledFlow: StateFlow<Boolean> = _isLiquidGlassEnabledFlow.asStateFlow()
 
     // Full playback settings flow
     private val _playbackSettingsFlow = MutableStateFlow(loadPlaybackSettings())
@@ -495,6 +502,11 @@ class PlaybackSettingsRepository(context: Context) {
     suspend fun setNavBarTransparent(transparent: Boolean) {
         _isNavBarTransparentFlow.value = transparent
         prefs.edit().putBoolean("is_navbar_transparent", transparent).apply()
+    }
+
+    suspend fun setLiquidGlassEnabled(enabled: Boolean) {
+        _isLiquidGlassEnabledFlow.value = enabled
+        prefs.edit().putBoolean("is_liquid_glass_enabled", enabled).apply()
     }
 
     // Setters for PlaybackSettings

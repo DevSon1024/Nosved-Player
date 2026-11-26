@@ -60,6 +60,7 @@ fun AppearanceSettingsScreen(
     val dynamicColor  by settingsViewModel.dynamicColor.collectAsState()
     val selectedPalette by settingsViewModel.selectedPalette.collectAsState()
     val navBarTransparent by settingsViewModel.isNavBarTransparent.collectAsState()
+    val isLiquidGlassEnabled by settingsViewModel.isLiquidGlassEnabled.collectAsState()
     val isAmoledTheme by settingsViewModel.isAmoledTheme.collectAsState()
     val defaultScreen by settingsViewModel.defaultScreen.collectAsState()
     val isEffectivelyDark = isDark ?: isSystemInDarkTheme()
@@ -260,6 +261,14 @@ fun AppearanceSettingsScreen(
                     subtitle  = "Content scrolls behind the system navigation buttons",
                     checked   = navBarTransparent,
                     onCheckedChange = { settingsViewModel.setNavBarTransparent(it) }
+                )
+
+                SettingToggleCard(
+                    icon      = Icons.Default.BlurOn,
+                    title     = "Liquid Glass Navigation Bar",
+                    subtitle  = "Blur backdrop and semi-transparent glass capsule (disable for solid color)",
+                    checked   = isLiquidGlassEnabled,
+                    onCheckedChange = { settingsViewModel.setLiquidGlassEnabled(it) }
                 )
             }
 

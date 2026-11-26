@@ -28,6 +28,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
@@ -111,7 +117,8 @@ fun VideoListScreen(
     homeViewModel: HomeViewModel,
     vaultGalleryViewModel: VaultGalleryViewModel? = null,
     vaultSecurityManager: VaultSecurityManager? = null,
-    onNavigateToVault: (() -> Unit)? = null
+    onNavigateToVault: (() -> Unit)? = null,
+    liquidGlassEnabled: Boolean = true
 ) {
     val context = LocalContext.current
     var hasPermission by remember {
@@ -467,6 +474,13 @@ fun VideoListScreen(
             else -> {}
         }
     }
+    val selectionBackdropLayer = rememberGraphicsLayer()
+    var selectionContainerOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
+
+    val showSelectionBarContainer = isSelectionActive && videoForSubtitleExtraction == null
+    val useFolderBar = showSelectionBarContainer && selectedFolders.isNotEmpty() && selectedVideos.isEmpty()
+    val useVideoBar = showSelectionBarContainer && !useFolderBar
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
@@ -589,79 +603,77 @@ fun VideoListScreen(
             )
         },
         bottomBar = {
-            if (isSelectionActive && videoForSubtitleExtraction == null) {
-                // Unified URI computation across all view modes
-                val allVideosFlat = videosFlat
-                val selectedUris: List<Uri> = remember(
-                    viewSettings.viewMode, selectedVideos, selectedFolders, selectedFolder, videosFlat
-                ) {
-                    when (viewSettings.viewMode) {
-                        ViewMode.FILES -> {
+            val allVideosFlat = videosFlat
+            val selectedUris: List<Uri> = remember(
+                showSelectionBarContainer, viewSettings.viewMode, selectedVideos, selectedFolders, selectedFolder, videosFlat
+            ) {
+                if (!showSelectionBarContainer) return@remember emptyList()
+                when (viewSettings.viewMode) {
+                    ViewMode.FILES -> {
+                        selectedVideos.mapNotNull { runCatching { Uri.parse(it.uri) }.getOrNull() }
+                    }
+                    ViewMode.ALL_FOLDERS -> {
+                        if (selectedFolder != null) {
                             selectedVideos.mapNotNull { runCatching { Uri.parse(it.uri) }.getOrNull() }
-                        }
-                        ViewMode.ALL_FOLDERS -> {
-                            if (selectedFolder != null) {
-                                // Inside a folder: operate on selected individual videos
-                                selectedVideos.mapNotNull { runCatching { Uri.parse(it.uri) }.getOrNull() }
-                            } else {
-                                // Folder-list view: map every video inside selected folders
-                                selectedFolders
-                                    .flatMap { folder -> videosByFolder[folder] ?: emptyList() }
-                                    .mapNotNull { runCatching { Uri.parse(it.uri) }.getOrNull() }
-                            }
-                        }
-                        ViewMode.FOLDERS -> {
-                            // Combine standalone selected videos AND all videos inside selected dirs
-                            val folderIds = selectedFolders.map { it.id }
-                            val fromFolders = allVideosFlat.filter { video ->
-                                folderIds.any { id -> video.path.startsWith(id) }
-                            }
-                            (selectedVideos.toList() + fromFolders)
-                                .distinctBy { it.uri }
+                        } else {
+                            selectedFolders
+                                .flatMap { folder -> videosByFolder[folder] ?: emptyList() }
                                 .mapNotNull { runCatching { Uri.parse(it.uri) }.getOrNull() }
                         }
                     }
-                }
-
-                // If only folders are selected, show folder selection bar with move, copy, delete, rename, share (with warning)
-                val useFolderBar = selectedFolders.isNotEmpty() && selectedVideos.isEmpty()
-
-                if (useFolderBar) {
-                    SelectionBottomAppBar(
-                        selectedFolders = selectedFolders,
-                        videosByFolder = videosByFolder,
-                        viewSettings = viewSettings,
-                        onClearSelection = { selectedFolders = emptySet() },
-                        onMove = {
-                            if (selectedUris.isNotEmpty()) {
-                                storageExplorerUris = selectedUris
-                                storageExplorerOp = "MOVE"
-                            }
-                        },
-                        onCopy = {
-                            if (selectedUris.isNotEmpty()) {
-                                storageExplorerUris = selectedUris
-                                storageExplorerOp = "COPY"
-                            }
-                        },
-                        onDelete = {
-                            if (selectedUris.isNotEmpty()) {
-                                showDeleteConfirmation = true
-                            }
-                        },
-                        onRename = {
-                            val folder = selectedFolders.first()
-                            renameInputText = folder.name
-                            showRenameDialog = true
-                        },
-                        onShare = {
-                            val videos = selectedFolders.flatMap { videosByFolder[it] ?: emptyList() }
-                            shareVideos(context, videos)
-                            selectedFolders = emptySet()
-                            selectedVideos = emptySet()
+                    ViewMode.FOLDERS -> {
+                        val folderIds = selectedFolders.map { it.id }
+                        val fromFolders = allVideosFlat.filter { video ->
+                            folderIds.any { id -> video.path.startsWith(id) }
                         }
-                    )
-                } else {
+                        (selectedVideos.toList() + fromFolders)
+                            .distinctBy { it.uri }
+                            .mapNotNull { runCatching { Uri.parse(it.uri) }.getOrNull() }
+                    }
+                }
+            }
+
+            Box(modifier = Modifier.fillMaxWidth()) {
+                SelectionBottomAppBar(
+                    visible = useFolderBar,
+                    liquidGlassEnabled = liquidGlassEnabled,
+                    backdropLayer = if (liquidGlassEnabled) selectionBackdropLayer else null,
+                    containerOffsetInRoot = selectionContainerOffsetInRoot,
+                    selectedFolders = selectedFolders,
+                    videosByFolder = videosByFolder,
+                    viewSettings = viewSettings,
+                    onClearSelection = { selectedFolders = emptySet() },
+                    onMove = {
+                        if (selectedUris.isNotEmpty()) {
+                            storageExplorerUris = selectedUris
+                            storageExplorerOp = "MOVE"
+                        }
+                    },
+                    onCopy = {
+                        if (selectedUris.isNotEmpty()) {
+                            storageExplorerUris = selectedUris
+                            storageExplorerOp = "COPY"
+                        }
+                    },
+                    onDelete = {
+                        if (selectedUris.isNotEmpty()) {
+                            showDeleteConfirmation = true
+                        }
+                    },
+                    onRename = {
+                        val folder = selectedFolders.firstOrNull() ?: return@SelectionBottomAppBar
+                        renameInputText = folder.name
+                        showRenameDialog = true
+                    },
+                    onShare = {
+                        val videos = selectedFolders.flatMap { videosByFolder[it] ?: emptyList() }
+                        shareVideos(context, videos)
+                        selectedFolders = emptySet()
+                        selectedVideos = emptySet()
+                    }
+                )
+
+                if (useVideoBar) {
                     // Video/file selection bar: show move, copy, delete, rename, share, tag
                     VideoSelectionBottomBar(
                         selectedVideos = selectedVideos,
@@ -754,6 +766,21 @@ fun VideoListScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .onGloballyPositioned { coords ->
+                    selectionContainerOffsetInRoot = coords.positionInRoot()
+                }
+                .then(
+                    if (liquidGlassEnabled && showSelectionBarContainer) {
+                        Modifier.drawWithContent {
+                            selectionBackdropLayer.record {
+                                this@drawWithContent.drawContent()
+                            }
+                            drawLayer(selectionBackdropLayer)
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             // Progress bar shown at top while a file operation is running
             if (opInProgress) {

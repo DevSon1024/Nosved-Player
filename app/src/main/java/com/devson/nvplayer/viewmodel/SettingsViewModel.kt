@@ -282,6 +282,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepo.setNavBarTransparent(transparent) }
     }
 
+    val isLiquidGlassEnabled: StateFlow<Boolean> = settingsRepo.isLiquidGlassEnabledFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setLiquidGlassEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepo.setLiquidGlassEnabled(enabled) }
+    }
+
     fun updateUseSystemCaptionStyle(useSystem: Boolean) {
         viewModelScope.launch { settingsRepo.updateUseSystemCaptionStyle(useSystem) }
     }

@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,8 +46,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devson.nvplayer.domain.model.Video
@@ -62,12 +71,24 @@ fun SelectionBottomAppBar(
     onCopy: () -> Unit,
     onDelete: () -> Unit,
     onRename: () -> Unit,
-    onShare: () -> Unit
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier,
+    visible: Boolean = true,
+    liquidGlassEnabled: Boolean = true,
+    backdropLayer: GraphicsLayer? = null,
+    containerOffsetInRoot: Offset = Offset.Zero
 ) {
     var showShareWarningDialog by remember { mutableStateOf(false) }
     val totalFiles = remember(selectedFolders, videosByFolder) {
         selectedFolders.sumOf { folder -> (videosByFolder[folder] ?: emptyList()).size }
     }
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    var pillOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
+    var pillSizePx by remember { mutableStateOf(IntSize.Zero) }
+    val barBorderBrush = rememberLiquidGlassBorderBrush(
+        isDark = isDark,
+        liquidGlassEnabled = liquidGlassEnabled
+    )
 
     if (showShareWarningDialog) {
         androidx.compose.material3.AlertDialog(
@@ -107,90 +128,142 @@ fun SelectionBottomAppBar(
         )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(
+            animationSpec = spring(
+                dampingRatio = 0.72f,
+                stiffness = Spring.StiffnessMediumLow
             ),
-            tonalElevation = 6.dp,
-            shadowElevation = 10.dp,
-            modifier = Modifier.wrapContentWidth()
+            initialOffsetY = { it }
+        ) + fadeIn(
+            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+        ) + scaleIn(
+            animationSpec = spring(
+                dampingRatio = 0.75f,
+                stiffness = Spring.StiffnessMediumLow
+            ),
+            initialScale = 0.90f
+        ),
+        exit = slideOutVertically(
+            animationSpec = spring(
+                dampingRatio = 0.80f,
+                stiffness = Spring.StiffnessMedium
+            ),
+            targetOffsetY = { it }
+        ) + fadeOut(
+            animationSpec = spring(stiffness = Spring.StiffnessMedium)
+        ) + scaleOut(
+            animationSpec = spring(
+                dampingRatio = 0.80f,
+                stiffness = Spring.StiffnessMedium
+            ),
+            targetScale = 0.90f
+        ),
+        modifier = modifier
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
+            Surface(
+                shape = CircleShape,
+                color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                border = BorderStroke(1.dp, barBorderBrush),
+                tonalElevation = if (liquidGlassEnabled) 0.dp else 6.dp,
+                shadowElevation = if (liquidGlassEnabled) 12.dp else 10.dp,
                 modifier = Modifier
-                    .animateContentSize(
-                        animationSpec = spring(
-                            dampingRatio = 0.55f,
-                            stiffness = Spring.StiffnessLow
-                        )
-                    )
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Move
-                ActionColumn(
-                    icon = Icons.AutoMirrored.Filled.DriveFileMove,
-                    label = "Move",
-                    onClick = onMove
-                )
-                // Copy
-                ActionColumn(
-                    icon = Icons.Filled.ContentCopy,
-                    label = "Copy",
-                    onClick = onCopy
-                )
-                // Delete
-                ActionColumn(
-                    icon = Icons.Filled.Delete,
-                    label = "Delete",
-                    onClick = onDelete
-                )
-                // Rename with rubber animation
-                AnimatedVisibility(
-                    visible = selectedFolders.size == 1,
-                    enter = expandHorizontally(
-                        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
-                        expandFrom = Alignment.CenterHorizontally
-                    ) + fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) + scaleIn(
-                        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
-                        initialScale = 0.7f
-                    ),
-                    exit = shrinkHorizontally(
-                        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
-                        shrinkTowards = Alignment.CenterHorizontally
-                    ) + fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + scaleOut(
-                        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
-                        targetScale = 0.7f
-                    )
-                ) {
-                    ActionColumn(
-                        icon = Icons.Filled.DriveFileRenameOutline,
-                        label = "Rename",
-                        onClick = onRename
-                    )
-                }
-                // Share (with file count warning)
-                ActionColumn(
-                    icon = Icons.Filled.Share,
-                    label = "Share",
-                    onClick = {
-                        if (totalFiles > 1) {
-                            showShareWarningDialog = true
-                        } else {
-                            onShare()
-                        }
+                    .wrapContentWidth()
+                    .onGloballyPositioned { coords ->
+                        pillOffsetInRoot = coords.positionInRoot()
+                        pillSizePx = coords.size
                     }
-                )
+            ) {
+                Box(
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .clip(CircleShape)
+                ) {
+                    LiquidGlassBarBackground(
+                        liquidGlassEnabled = liquidGlassEnabled,
+                        isDark = isDark,
+                        backdropLayer = backdropLayer,
+                        pillOffsetInRoot = pillOffsetInRoot,
+                        containerOffsetInRoot = containerOffsetInRoot,
+                        pillSizePx = pillSizePx
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .animateContentSize(
+                                animationSpec = spring(
+                                    dampingRatio = 0.55f,
+                                    stiffness = Spring.StiffnessLow
+                                )
+                            )
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Move
+                        ActionColumn(
+                            icon = Icons.AutoMirrored.Filled.DriveFileMove,
+                            label = "Move",
+                            onClick = onMove
+                        )
+                        // Copy
+                        ActionColumn(
+                            icon = Icons.Filled.ContentCopy,
+                            label = "Copy",
+                            onClick = onCopy
+                        )
+                        // Delete
+                        ActionColumn(
+                            icon = Icons.Filled.Delete,
+                            label = "Delete",
+                            onClick = onDelete
+                        )
+                        // Rename with rubber animation
+                        AnimatedVisibility(
+                            visible = selectedFolders.size == 1,
+                            enter = expandHorizontally(
+                                animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
+                                expandFrom = Alignment.CenterHorizontally
+                            ) + fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) + scaleIn(
+                                animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
+                                initialScale = 0.7f
+                            ),
+                            exit = shrinkHorizontally(
+                                animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
+                                shrinkTowards = Alignment.CenterHorizontally
+                            ) + fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + scaleOut(
+                                animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
+                                targetScale = 0.7f
+                            )
+                        ) {
+                            ActionColumn(
+                                icon = Icons.Filled.DriveFileRenameOutline,
+                                label = "Rename",
+                                onClick = onRename
+                            )
+                        }
+                        // Share (with file count warning)
+                        ActionColumn(
+                            icon = Icons.Filled.Share,
+                            label = "Share",
+                            onClick = {
+                                if (totalFiles > 1) {
+                                    showShareWarningDialog = true
+                                } else {
+                                    onShare()
+                                }
+                            }
+                        )
+                    }
+                }
             }
         }
     }
