@@ -9,10 +9,26 @@ import com.devson.nvplayer.player.model.HdrType
 import com.devson.nvplayer.player.model.TrackInfo
 import kotlinx.coroutines.flow.StateFlow
 
+data class SeekbarState(
+    val mediaId: String = "",
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val isMediaLoaded: Boolean = false
+) {
+    val progress: Float
+        get() = if (!isMediaLoaded || durationMs <= 0L) {
+            0f
+        } else {
+            (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+        }
+}
+
 interface PlayerEngine {
     val isPlaying: StateFlow<Boolean>
     val currentPosition: StateFlow<Long> // in milliseconds
     val duration: StateFlow<Long> // in milliseconds
+    val seekbarState: StateFlow<SeekbarState>
+        get() = kotlinx.coroutines.flow.MutableStateFlow(SeekbarState())
     val playbackState: StateFlow<PlayerState>
     val videoWidth: StateFlow<Long>
     val videoHeight: StateFlow<Long>
@@ -36,6 +52,8 @@ interface PlayerEngine {
         get() = kotlinx.coroutines.flow.MutableStateFlow(true)
 
     fun loadVideo(uri: Uri, isAviHint: Boolean? = null)
+    fun prepareMediaSession(mediaId: String) { resetMediaState() }
+    fun resetMediaState() {}
     fun play()
     fun pause()
     fun togglePlayback()

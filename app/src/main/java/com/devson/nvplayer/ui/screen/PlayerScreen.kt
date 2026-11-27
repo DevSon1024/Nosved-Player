@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.viewinterop.AndroidView
 import com.devson.nvplayer.player.engine.MPVSurfaceView
 import com.devson.nvplayer.player.engine.PlayerState
+import com.devson.nvplayer.player.engine.SeekbarState
 import com.devson.nvplayer.ui.common.PlayerControls
 import com.devson.nvplayer.ui.common.GestureOverlay
 import com.devson.nvplayer.ui.common.icons.AspectIcons
@@ -228,6 +229,7 @@ fun PlayerScreen(
     val resolvedIsQueueVisible by (activeViewModel?.isQueueVisible ?: remember(isQueueVisible) { MutableStateFlow(isQueueVisible) }).collectAsStateWithLifecycle()
     val effectiveIsQueueVisible = if (activeViewModel != null) resolvedIsQueueVisible else isQueueVisible
     val isFirstFrameRendered by (activeViewModel?.isFirstFrameRendered ?: remember { MutableStateFlow(true) }).collectAsStateWithLifecycle()
+    val seekbarState by (activeViewModel?.seekbarState ?: remember { MutableStateFlow(SeekbarState()) }).collectAsStateWithLifecycle()
 
     val effectiveUri = currentUri ?: activeViewModel?.currentUri?.value
     val effectiveWidth = if (videoWidth > 0L) videoWidth else (activeViewModel?.videoWidth?.value ?: 0L)
@@ -480,21 +482,41 @@ fun PlayerScreen(
 
     val audioManager = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val activity = remember(context) { context.findActivity() }
+    var isSurfaceCreated by remember { mutableStateOf(false) }
+    val currentOnBackClick by rememberUpdatedState(onBackClick)
+    val currentOnSurfaceReady by rememberUpdatedState(onSurfaceReady)
+    val currentOnPlayPauseToggle by rememberUpdatedState(onPlayPauseToggle)
+    val currentIsPlaying by rememberUpdatedState(isPlaying)
 
-    // Define back handler with portrait forcing first
-    val handleBack = {
+    // Load MPV video immediately once surface is created/changed with non-zero dimensions
+    LaunchedEffect(isSurfaceCreated, effectiveUri) {
+        if (isSurfaceCreated && effectiveUri != null) {
+            currentOnSurfaceReady()
+        }
+    }
+
+    val handleBack: () -> Unit = {
         if (activeViewModel?.isFrameCaptureMode?.value == true) {
-            activeViewModel?.exitFrameCaptureMode()
-        }
-        var currentContext = context
-        while (currentContext is ContextWrapper) {
-            if (currentContext is Activity) {
-                currentContext.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                break
+            activeViewModel.exitFrameCaptureMode()
+        } else {
+            if (currentIsPlaying) {
+                if (playbackSettings.backgroundPlayEnabled) {
+                    val intent = Intent(context, MediaPlaybackService::class.java).apply {
+                        data = currentUri
+                        putExtra(MediaPlaybackService.EXTRA_VIDEO_TITLE, videoTitle)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        context.startForegroundService(intent)
+                    } else {
+                        context.startService(intent)
+                    }
+                } else {
+                    currentOnPlayPauseToggle()
+                }
             }
-            currentContext = currentContext.baseContext
+            currentOnBackClick()
         }
-        onBackClick()
     }
 
     BackHandler(enabled = true) {
@@ -608,9 +630,6 @@ fun PlayerScreen(
         }
     }
 
-    val currentOnPlayPauseToggle by rememberUpdatedState(onPlayPauseToggle)
-    val currentIsPlaying by rememberUpdatedState(isPlaying)
-
     // Observe and apply system navigation (soft button mode) settings dynamically
     LaunchedEffect(playbackSettings.softButtonMode, controlsVisible) {
         activity?.let { act ->
@@ -655,47 +674,15 @@ fun PlayerScreen(
         }
     }
 
-    // Enforce standard vertical layout when leaving PlayerScreen to return to lists and pause audio,
-    // and restore default screen brightness. Restore system bars on exit.
+    // Restore default screen brightness and clear keep-screen-on flag on dispose.
     DisposableEffect(Unit) {
         onDispose {
             activity?.let { act ->
                 val window = act.window
-                val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-                insetsController.show(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
-                // Explicitly clear keep screen awake flag when leaving the player
                 window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 val lp = window.attributes
                 lp.screenBrightness = -1.0f
                 window.attributes = lp
-            }
-            var currentContext = context
-            while (currentContext is ContextWrapper) {
-                if (currentContext is Activity) {
-                    currentContext.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    val lp = currentContext.window.attributes
-                    lp.screenBrightness = -1.0f // Restore default screen brightness
-                    currentContext.window.attributes = lp
-                    break
-                }
-                currentContext = currentContext.baseContext
-            }
-            if (currentIsPlaying) {
-                val bgPlayEnabled = playbackSettings.backgroundPlayEnabled
-                if (bgPlayEnabled) {
-                    val intent = Intent(context, MediaPlaybackService::class.java).apply {
-                        data = currentUri
-                        putExtra(MediaPlaybackService.EXTRA_VIDEO_TITLE, videoTitle)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        context.startForegroundService(intent)
-                    } else {
-                        context.startService(intent)
-                    }
-                } else {
-                    currentOnPlayPauseToggle()
-                }
             }
         }
     }
@@ -714,7 +701,7 @@ fun PlayerScreen(
             .background(Color.Black)
     ) {
         PlayerVideoSurface(
-            onSurfaceReady = onSurfaceReady,
+            onSurfaceReady = { isSurfaceCreated = true },
             videoScale = videoScale,
             videoOffset = videoOffset,
             playbackState = playbackState,
@@ -859,6 +846,7 @@ fun PlayerScreen(
                             bufferedPositionProvider = bufProvider,
                             isNetworkStream = effectiveIsNetworkStream,
                             duration = effectiveDuration,
+                            seekbarState = seekbarState,
                             isDragging = isDragging,
                             onDraggingChanged = { isDragging = it },
                             onPlayPauseToggle = onPlayPauseToggle,

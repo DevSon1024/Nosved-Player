@@ -59,7 +59,10 @@ class MPVSurfaceView @JvmOverloads constructor(
                 } else {
                     Log.w("MPVSurfaceView", "MPVLib not yet initialized during surfaceCreated, skipping native attach")
                 }
-                onSurfaceCreatedListener?.invoke()
+                val frame = holder.surfaceFrame
+                if (frame != null && frame.width() > 0 && frame.height() > 0) {
+                    onSurfaceCreatedListener?.invoke()
+                }
             } catch (e: Exception) {
                 Log.e("MPVSurfaceView", "Error attaching surface to MPVLib", e)
             }
@@ -72,6 +75,9 @@ class MPVSurfaceView @JvmOverloads constructor(
             try {
                 if (MPVPlayerEngine.isInitialized) {
                     MPVLib.setPropertyString("android-surface-size", "${width}x${height}")
+                }
+                if (width > 0 && height > 0) {
+                    onSurfaceCreatedListener?.invoke()
                 }
             } catch (e: Exception) {
                 Log.e("MPVSurfaceView", "Error setting surface size", e)

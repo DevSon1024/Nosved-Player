@@ -35,9 +35,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.devson.nvplayer.player.engine.SeekbarState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+
+private fun calculateSeekbarProgress(position: Float, duration: Float): Float {
+    return if (duration <= 1f) 0f else (position / duration).coerceIn(0f, 1f)
+}
 
 @Composable
 fun CustomSeekbar(
@@ -50,25 +55,47 @@ fun CustomSeekbar(
     bufferedDuration: Float = 0f,
     positionProvider: (() -> Float)? = null,
     bufferedDurationProvider: (() -> Float)? = null,
+    seekbarState: SeekbarState? = null,
     modifier: Modifier = Modifier
 ) {
-    val safeDuration = duration.coerceAtLeast(0.1f)
+    val isLoaded = seekbarState?.isMediaLoaded ?: true
+    val effectiveDuration = if (seekbarState != null) {
+        if (isLoaded && seekbarState.durationMs > 0L) seekbarState.durationMs.toFloat() else 0f
+    } else {
+        duration
+    }
+    val hasValidDuration = isLoaded && effectiveDuration > 1f
+    val safeDuration = effectiveDuration.coerceAtLeast(0.1f)
     val primaryColor = MaterialTheme.colorScheme.primary
 
     var isScrubbing by remember { mutableStateOf(false) }
     var latestInteractionPos by remember { mutableFloatStateOf(0f) }
 
     val currentPositionProvider: () -> Float = {
-        if (isScrubbing) {
+        if (!hasValidDuration) {
+            0f
+        } else if (isScrubbing) {
             latestInteractionPos
         } else {
-            val raw = positionProvider?.invoke() ?: position
+            val raw = positionProvider?.invoke() ?: seekbarState?.positionMs?.toFloat() ?: position
             raw.coerceIn(0f, safeDuration)
         }
     }
 
+    val currentProgressProvider: () -> Float = {
+        if (!hasValidDuration) {
+            0f
+        } else if (isScrubbing) {
+            calculateSeekbarProgress(latestInteractionPos, safeDuration)
+        } else if (seekbarState != null) {
+            seekbarState.progress
+        } else {
+            calculateSeekbarProgress(currentPositionProvider(), safeDuration)
+        }
+    }
+
     val currentBufferedDurationProvider: () -> Float = {
-        bufferedDurationProvider?.invoke() ?: bufferedDuration
+        if (!hasValidDuration) 0f else (bufferedDurationProvider?.invoke() ?: bufferedDuration)
     }
 
     val scope = rememberCoroutineScope()
@@ -77,7 +104,8 @@ fun CustomSeekbar(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
-            .pointerInput(safeDuration) {
+            .pointerInput(safeDuration, hasValidDuration) {
+                if (!hasValidDuration) return@pointerInput
                 detectTapGestures { offset ->
                     val targetPos = ((offset.x / size.width) * safeDuration).coerceIn(0f, safeDuration)
                     latestInteractionPos = targetPos
@@ -90,7 +118,8 @@ fun CustomSeekbar(
                     }
                 }
             }
-            .pointerInput(safeDuration) {
+            .pointerInput(safeDuration, hasValidDuration) {
+                if (!hasValidDuration) return@pointerInput
                 detectDragGestures(
                     onDragStart = { offset ->
                         val targetPos = ((offset.x / size.width) * safeDuration).coerceIn(0f, safeDuration)
@@ -127,7 +156,7 @@ fun CustomSeekbar(
         when (seekbarStyle.lowercase()) {
             "wavy" -> {
                 SquigglySeekbarCanvas(
-                    positionProvider = currentPositionProvider,
+                    progressProvider = currentProgressProvider,
                     duration = safeDuration,
                     isPaused = isPaused,
                     isScrubbing = isScrubbing,
@@ -137,7 +166,7 @@ fun CustomSeekbar(
             }
             "thick" -> {
                 StandardOrThickSeekbarCanvas(
-                    positionProvider = currentPositionProvider,
+                    progressProvider = currentProgressProvider,
                     duration = safeDuration,
                     isPaused = isPaused,
                     isScrubbing = isScrubbing,
@@ -148,7 +177,7 @@ fun CustomSeekbar(
             }
             "slim" -> {
                 SlimSeekbarCanvas(
-                    positionProvider = currentPositionProvider,
+                    progressProvider = currentProgressProvider,
                     duration = safeDuration,
                     isPaused = isPaused,
                     isScrubbing = isScrubbing,
@@ -158,7 +187,7 @@ fun CustomSeekbar(
             }
             else -> {
                 StandardOrThickSeekbarCanvas(
-                    positionProvider = currentPositionProvider,
+                    progressProvider = currentProgressProvider,
                     duration = safeDuration,
                     isPaused = isPaused,
                     isScrubbing = isScrubbing,
@@ -173,7 +202,7 @@ fun CustomSeekbar(
 
 @Composable
 private fun SquigglySeekbarCanvas(
-    positionProvider: () -> Float,
+    progressProvider: () -> Float,
     duration: Float,
     isPaused: Boolean,
     isScrubbing: Boolean,
@@ -219,8 +248,7 @@ private fun SquigglySeekbarCanvas(
 
     Canvas(modifier = Modifier.fillMaxSize()) {
         val strokeWidth = 5.dp.toPx()
-        val currentPos = positionProvider()
-        val progress = (currentPos / duration).coerceIn(0f, 1f)
+        val progress = progressProvider().coerceIn(0f, 1f)
         val totalWidth = size.width
         val totalProgressPx = totalWidth * progress
         val centerY = size.height / 2f
@@ -310,7 +338,7 @@ private fun SquigglySeekbarCanvas(
 
 @Composable
 private fun StandardOrThickSeekbarCanvas(
-    positionProvider: () -> Float,
+    progressProvider: () -> Float,
     duration: Float,
     isPaused: Boolean,
     isScrubbing: Boolean,
@@ -355,8 +383,7 @@ private fun StandardOrThickSeekbarCanvas(
         val centerY = size.height / 2f
         val topY = centerY - trackHeight / 2f
         val totalWidth = size.width
-        val currentPos = positionProvider()
-        val progress = (currentPos / duration).coerceIn(0f, 1f)
+        val progress = progressProvider().coerceIn(0f, 1f)
         val playedPx = totalWidth * progress
         val outerRadius = trackHeight / 2f
 
@@ -452,7 +479,7 @@ private fun StandardOrThickSeekbarCanvas(
 
 @Composable
 private fun SlimSeekbarCanvas(
-    positionProvider: () -> Float,
+    progressProvider: () -> Float,
     duration: Float,
     isPaused: Boolean,
     isScrubbing: Boolean,
@@ -480,8 +507,7 @@ private fun SlimSeekbarCanvas(
 
     Canvas(modifier = Modifier.fillMaxSize()) {
         if (seekbarTick >= 0L) Unit
-        val currentPos = positionProvider()
-        val progress = (currentPos / duration).coerceIn(0f, 1f)
+        val progress = progressProvider().coerceIn(0f, 1f)
         val totalWidth = size.width
         val playedPx = totalWidth * progress
         val centerY = size.height / 2f

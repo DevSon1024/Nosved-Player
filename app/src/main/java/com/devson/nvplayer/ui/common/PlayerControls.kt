@@ -1,6 +1,7 @@
 package com.devson.nvplayer.ui.common
 
 import android.app.Activity
+import com.devson.nvplayer.player.engine.SeekbarState
 import com.devson.nvplayer.ui.common.components.CustomSeekbar
 import android.content.Context
 import com.devson.nvplayer.util.findActivity
@@ -163,6 +164,7 @@ fun PlayerControls(
     bufferedPositionProvider: (() -> Long)? = null,
     isNetworkStream: Boolean = false,
     duration: Long,
+    seekbarState: SeekbarState = SeekbarState(),
     isDragging: Boolean,
     onDraggingChanged: (Boolean) -> Unit,
     onPlayPauseToggle: () -> Unit,
@@ -478,6 +480,7 @@ fun PlayerControls(
                 PortraitTimelineBar(
                     duration = duration,
                     safeDuration = safeDuration,
+                    seekbarState = seekbarState,
                     posProvider = posProvider,
                     bufProvider = bufProvider,
                     isNetworkStream = isNetworkStream,
@@ -600,6 +603,7 @@ fun PlayerControls(
                 LandscapeTimelineBar(
                     duration = duration,
                     safeDuration = safeDuration,
+                    seekbarState = seekbarState,
                     posProvider = posProvider,
                     bufProvider = bufProvider,
                     isNetworkStream = isNetworkStream,
@@ -745,6 +749,7 @@ fun PlayerControls(
 private fun PortraitTimelineBar(
     duration: Long,
     safeDuration: Float,
+    seekbarState: SeekbarState,
     posProvider: () -> Long,
     bufProvider: () -> Long,
     isNetworkStream: Boolean,
@@ -828,58 +833,62 @@ private fun PortraitTimelineBar(
 
     Spacer(modifier = Modifier.height(2.dp))
 
-    CustomSeekbar(
-        duration = safeDuration,
-        onSeek = { targetPos, isFinished ->
-            if (isFinished) {
-                scrubPosition = -1L
-                onSeek(targetPos.toLong(), true)
-                draggingJob = scope.launch {
-                    delay(800)
-                    onDraggingChanged(false)
+    key(seekbarState.mediaId) {
+        CustomSeekbar(
+            duration = safeDuration,
+            seekbarState = seekbarState,
+            onSeek = { targetPos, isFinished ->
+                if (isFinished) {
+                    scrubPosition = -1L
+                    onSeek(targetPos.toLong(), true)
+                    draggingJob = scope.launch {
+                        delay(800)
+                        onDraggingChanged(false)
+                    }
+                } else {
+                    scrubPosition = targetPos.toLong()
+                    draggingJob?.cancel()
+                    val now = System.currentTimeMillis()
+                    if (now - lastSeekTime > 120L) {
+                        lastSeekTime = now
+                        onSeek(targetPos.toLong(), false)
+                    }
                 }
-            } else {
-                scrubPosition = targetPos.toLong()
-                draggingJob?.cancel()
-                val now = System.currentTimeMillis()
-                if (now - lastSeekTime > 120L) {
-                    lastSeekTime = now
-                    onSeek(targetPos.toLong(), false)
+            },
+            onDraggingChanged = { isDraggingNow ->
+                if (!isDraggingNow) {
+                    scrubPosition = -1L
                 }
-            }
-        },
-        onDraggingChanged = { isDraggingNow ->
-            if (!isDraggingNow) {
-                scrubPosition = -1L
-            }
-            onDraggingChanged(isDraggingNow)
-        },
-        seekbarStyle = seekBarStyle,
-        isPaused = !isPlaying,
-        positionProvider = {
-            if (isDragging && scrubPosition >= 0L) {
-                scrubPosition.toFloat()
-            } else {
-                posProvider().toFloat()
-            }
-        },
-        bufferedDurationProvider = {
-            if (isNetworkStream) {
-                val cPos = posProvider()
-                val bPos = bufProvider()
-                if (bPos > cPos) (bPos - cPos).toFloat() else 0f
-            } else 0f
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-    )
+                onDraggingChanged(isDraggingNow)
+            },
+            seekbarStyle = seekBarStyle,
+            isPaused = !isPlaying,
+            positionProvider = {
+                if (isDragging && scrubPosition >= 0L) {
+                    scrubPosition.toFloat()
+                } else {
+                    posProvider().toFloat()
+                }
+            },
+            bufferedDurationProvider = {
+                if (isNetworkStream) {
+                    val cPos = posProvider()
+                    val bPos = bufProvider()
+                    if (bPos > cPos) (bPos - cPos).toFloat() else 0f
+                } else 0f
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+        )
+    }
 }
 
 @Composable
 private fun LandscapeTimelineBar(
     duration: Long,
     safeDuration: Float,
+    seekbarState: SeekbarState,
     posProvider: () -> Long,
     bufProvider: () -> Long,
     isNetworkStream: Boolean,
@@ -937,52 +946,55 @@ private fun LandscapeTimelineBar(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        CustomSeekbar(
-            duration = safeDuration,
-            onSeek = { targetPos, isFinished ->
-                if (isFinished) {
-                    scrubPosition = -1L
-                    onSeek(targetPos.toLong(), true)
-                    draggingJob = scope.launch {
-                        delay(800)
-                        onDraggingChanged(false)
+        key(seekbarState.mediaId) {
+            CustomSeekbar(
+                duration = safeDuration,
+                seekbarState = seekbarState,
+                onSeek = { targetPos, isFinished ->
+                    if (isFinished) {
+                        scrubPosition = -1L
+                        onSeek(targetPos.toLong(), true)
+                        draggingJob = scope.launch {
+                            delay(800)
+                            onDraggingChanged(false)
+                        }
+                    } else {
+                        scrubPosition = targetPos.toLong()
+                        draggingJob?.cancel()
+                        val now = System.currentTimeMillis()
+                        if (now - lastSeekTime > 120L) {
+                            lastSeekTime = now
+                            onSeek(targetPos.toLong(), false)
+                        }
                     }
-                } else {
-                    scrubPosition = targetPos.toLong()
-                    draggingJob?.cancel()
-                    val now = System.currentTimeMillis()
-                    if (now - lastSeekTime > 120L) {
-                        lastSeekTime = now
-                        onSeek(targetPos.toLong(), false)
+                },
+                onDraggingChanged = { isDraggingNow ->
+                    if (!isDraggingNow) {
+                        scrubPosition = -1L
                     }
-                }
-            },
-            onDraggingChanged = { isDraggingNow ->
-                if (!isDraggingNow) {
-                    scrubPosition = -1L
-                }
-                onDraggingChanged(isDraggingNow)
-            },
-            seekbarStyle = seekBarStyle,
-            isPaused = !isPlaying,
-            positionProvider = {
-                if (isDragging && scrubPosition >= 0L) {
-                    scrubPosition.toFloat()
-                } else {
-                    posProvider().toFloat()
-                }
-            },
-            bufferedDurationProvider = {
-                if (isNetworkStream) {
-                    val cPos = posProvider()
-                    val bPos = bufProvider()
-                    if (bPos > cPos) (bPos - cPos).toFloat() else 0f
-                } else 0f
-            },
-            modifier = Modifier
-                .weight(1f)
-                .height(48.dp)
-        )
+                    onDraggingChanged(isDraggingNow)
+                },
+                seekbarStyle = seekBarStyle,
+                isPaused = !isPlaying,
+                positionProvider = {
+                    if (isDragging && scrubPosition >= 0L) {
+                        scrubPosition.toFloat()
+                    } else {
+                        posProvider().toFloat()
+                    }
+                },
+                bufferedDurationProvider = {
+                    if (isNetworkStream) {
+                        val cPos = posProvider()
+                        val bPos = bufProvider()
+                        if (bPos > cPos) (bPos - cPos).toFloat() else 0f
+                    } else 0f
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+            )
+        }
 
         Spacer(modifier = Modifier.width(12.dp))
 

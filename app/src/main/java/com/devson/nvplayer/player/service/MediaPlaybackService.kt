@@ -23,8 +23,8 @@ import android.support.v4.media.session.PlaybackStateCompat
 import android.util.Log
 import android.util.Size
 import androidx.core.app.NotificationCompat
-import com.devson.nvplayer.MainActivity
 import com.devson.nvplayer.player.engine.MPVPlayerEngine
+import com.devson.nvplayer.ui.screen.PlayerActivity
 import `is`.xyz.mpv.MPVLib
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -298,7 +298,7 @@ class MediaPlaybackService : Service() {
         val nextPendingIntent = PendingIntent.getBroadcast(this, 14, nextIntent, pendingFlags)
         val stopPendingIntent = PendingIntent.getBroadcast(this, 15, stopIntent, pendingFlags)
 
-        val notificationIntent = Intent(this, MainActivity::class.java)
+        val notificationIntent = Intent(this, PlayerActivity::class.java)
         val contentPendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, pendingFlags)
 
         val notificationBuilder = NotificationCompat.Builder(this, CHANNEL_ID)

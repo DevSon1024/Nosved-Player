@@ -35,7 +35,6 @@
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.nvplayer"
-            android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -57,6 +56,23 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
+            <!-- Video Suggestion & Open with... / Share sheet support -->
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="application/x-matroska" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".ui.screen.PlayerActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden"
+            android:theme="@style/Theme.nvplayer">
             <intent-filter android:label="@string/app_name">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -130,14 +146,6 @@
                 <data android:pathPattern=".*\\.M3U8" />
                 <data android:pathPattern=".*\\.mpd" />
                 <data android:pathPattern=".*\\.MPD" />
-            </intent-filter>
-
-            <!-- Video Suggestion & Open with... / Share sheet support -->
-            <intent-filter android:label="@string/app_name">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="video/*" />
-                <data android:mimeType="application/x-matroska" />
             </intent-filter>
         </activity>
         <activity-alias

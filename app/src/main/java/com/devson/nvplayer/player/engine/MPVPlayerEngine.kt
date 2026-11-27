@@ -88,6 +88,13 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
     private val _duration = MutableStateFlow(0L)
     override val duration: StateFlow<Long> = _duration.asStateFlow()
 
+    private val loadGeneration = java.util.concurrent.atomic.AtomicInteger(0)
+    @Volatile
+    private var activeLoadedGeneration: Int = -1
+
+    private val _seekbarState = MutableStateFlow(SeekbarState())
+    override val seekbarState: StateFlow<SeekbarState> = _seekbarState.asStateFlow()
+
     private val _playbackState = MutableStateFlow<PlayerState>(PlayerState.Idle)
     override val playbackState: StateFlow<PlayerState> = _playbackState.asStateFlow()
 
@@ -413,11 +420,53 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
         return false
     }
 
+    override fun prepareMediaSession(mediaId: String) {
+        val gen = loadGeneration.incrementAndGet()
+        activeLoadedGeneration = -1
+        _seekbarState.value = SeekbarState(
+            mediaId = "$mediaId#$gen",
+            positionMs = 0L,
+            durationMs = 0L,
+            isMediaLoaded = false
+        )
+        resetInternalPlaybackProperties()
+    }
+
+    override fun resetMediaState() {
+        val gen = loadGeneration.incrementAndGet()
+        activeLoadedGeneration = -1
+        _seekbarState.value = SeekbarState(
+            mediaId = "reset#$gen",
+            positionMs = 0L,
+            durationMs = 0L,
+            isMediaLoaded = false
+        )
+        resetInternalPlaybackProperties()
+    }
+
+    private fun resetInternalPlaybackProperties() {
+        _playbackState.value = PlayerState.Idle
+        _isPlaying.value = false
+        _currentPosition.value = 0L
+        _duration.value = 0L
+        _bufferedPosition.value = 0L
+        _isFirstFrameRendered.value = false
+        _mediaTitle.value = ""
+    }
+
     override fun loadVideo(uri: Uri, isAviHint: Boolean?) {
         loadStartTimeMs = System.currentTimeMillis()
         val uriString = uri.toString()
         currentLoadingUri = uriString
-        Log.d("MPVPlayerEngine", "[TIMING] loadVideo started for: $uriString at $loadStartTimeMs")
+        val gen = loadGeneration.incrementAndGet()
+        activeLoadedGeneration = -1
+        _seekbarState.value = SeekbarState(
+            mediaId = "$uriString#$gen",
+            positionMs = 0L,
+            durationMs = 0L,
+            isMediaLoaded = false
+        )
+        Log.d("MPVPlayerEngine", "[TIMING] loadVideo started for: $uriString (gen=$gen) at $loadStartTimeMs")
 
         _playbackState.value = PlayerState.Loading
         _mediaTitle.value = ""
@@ -1706,6 +1755,9 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
     override fun eventProperty(property: String, value: Double) {
         when (property) {
             "time-pos" -> {
+                if (activeLoadedGeneration != loadGeneration.get() || !_seekbarState.value.isMediaLoaded) {
+                    return
+                }
                 if (value > 0.0) {
                     PerfTracer.markFirstVideoFrameRendered("time_pos")
                     if (!_isFirstFrameRendered.value) {
@@ -1713,18 +1765,27 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
                     }
                 }
                 val now = android.os.SystemClock.uptimeMillis()
-                val targetMs = (value * 1000).toLong()
+                val targetMs = (value * 1000).toLong().coerceAtLeast(0L)
                 if (isScrubbingOrSeeking || !_isPlaying.value || (now - lastTimePosDispatchMs >= 200L)) {
                     lastTimePosDispatchMs = now
                     if (_currentPosition.value != targetMs) {
                         _currentPosition.value = targetMs
                     }
+                    if (_seekbarState.value.positionMs != targetMs) {
+                        _seekbarState.value = _seekbarState.value.copy(positionMs = targetMs)
+                    }
                 }
             }
             "duration" -> {
-                val durMs = (value * 1000).toLong()
+                if (activeLoadedGeneration != loadGeneration.get() || !_seekbarState.value.isMediaLoaded) {
+                    return
+                }
+                val durMs = (value * 1000).toLong().coerceAtLeast(0L)
                 if (_duration.value != durMs) {
                     _duration.value = durMs
+                }
+                if (_seekbarState.value.durationMs != durMs) {
+                    _seekbarState.value = _seekbarState.value.copy(durationMs = durMs)
                 }
             }
             "demux-cache-duration" -> {
@@ -1755,10 +1816,29 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
         when (eventId) {
             MPVLib.MpvEvent.MPV_EVENT_START_FILE -> {
                 Log.d("MPVPlayerEngine", "[TIMING] MPV_EVENT_START_FILE at ${System.currentTimeMillis() - loadStartTimeMs}ms from loadVideo")
+                activeLoadedGeneration = -1
+                _seekbarState.value = _seekbarState.value.copy(
+                    positionMs = 0L,
+                    durationMs = 0L,
+                    isMediaLoaded = false
+                )
                 _playbackState.value = PlayerState.Loading
             }
             MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED -> {
                 PerfTracer.markMpvFileLoaded()
+                val currentGen = loadGeneration.get()
+                activeLoadedGeneration = currentGen
+                val initialDurationMs = runCatching {
+                    ((MPVLib.getPropertyDouble("duration") ?: 0.0) * 1000.0).toLong().coerceAtLeast(0L)
+                }.getOrDefault(0L)
+                if (initialDurationMs > 0L) {
+                    _duration.value = initialDurationMs
+                }
+                _seekbarState.value = _seekbarState.value.copy(
+                    positionMs = 0L,
+                    durationMs = initialDurationMs,
+                    isMediaLoaded = true
+                )
                 val elapsed = System.currentTimeMillis() - loadStartTimeMs
                 Log.d("MPVPlayerEngine", "[TIMING] MPV_EVENT_FILE_LOADED: Media ready and playing in ${elapsed}ms for $currentLoadingUri")
                 _playbackState.value = PlayerState.Playing
@@ -1788,6 +1868,11 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
                 }
             }
             MPVLib.MpvEvent.MPV_EVENT_END_FILE -> {
+                activeLoadedGeneration = -1
+                _seekbarState.value = _seekbarState.value.copy(
+                    positionMs = 0L,
+                    isMediaLoaded = false
+                )
                 _playbackState.value = PlayerState.Ended
                 _isPlaying.value = false
                 _currentPosition.value = 0L

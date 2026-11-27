@@ -1,25 +1,17 @@
 package com.devson.nvplayer.ui.navigation
 
 import android.content.Context
-import android.content.pm.ActivityInfo
 import android.net.Uri
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import com.devson.nvplayer.data.repository.SoftButtonMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.devson.nvplayer.domain.model.DefaultScreen
-import com.devson.nvplayer.data.repository.OrientationMode
-import com.devson.nvplayer.data.repository.PlaybackSettings
 import com.devson.nvplayer.util.PerfTracer
 import com.devson.nvplayer.util.findActivity
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
@@ -44,10 +36,7 @@ import androidx.navigation.NavController
 import androidx.lifecycle.Lifecycle
 import com.devson.nvplayer.ui.screen.HistoryScreen
 import com.devson.nvplayer.ui.screen.StreakScreen
-import com.devson.nvplayer.ui.screen.PlayerScreen
-import com.devson.nvplayer.ui.screen.PlayerSettingsActions
-import com.devson.nvplayer.ui.screen.PlayerSubtitleActions
-import com.devson.nvplayer.ui.screen.PlayerEnhanceActions
+import com.devson.nvplayer.ui.screen.PlayerActivity
 import com.devson.nvplayer.ui.screen.SearchResultsScreen
 import com.devson.nvplayer.ui.screen.SettingsScreen
 import com.devson.nvplayer.ui.screen.ProfileScreen
@@ -74,8 +63,6 @@ import com.devson.nvplayer.viewmodel.VaultGalleryViewModel
 import com.devson.nvplayer.viewmodel.LibraryViewModel
 import com.devson.nvplayer.viewmodel.HomeViewModel
 import com.devson.nvplayer.viewmodel.WatchHistoryViewModel
-import com.devson.nvplayer.viewmodel.PlayerViewModel
-import com.devson.nvplayer.viewmodel.PreFetchedVideoMetadata
 import com.devson.nvplayer.viewmodel.SettingsViewModel
 import com.devson.nvplayer.viewmodel.VideoListViewModel
 import com.devson.nvplayer.viewmodel.FileOperationsViewModel
@@ -84,10 +71,6 @@ import com.devson.nvplayer.domain.model.Video
 import com.devson.nvplayer.domain.model.SortField
 import com.devson.nvplayer.domain.model.SortDirection
 import com.devson.nvplayer.domain.model.applySort
-import com.devson.nvplayer.player.model.DecoderMode
-import com.devson.nvplayer.player.model.HdrType
-import com.devson.nvplayer.player.model.AspectMode
-import com.devson.nvplayer.data.repository.MultiFingerAction
 import com.devson.nvplayer.player.engine.MPVPlayerEngine
 import com.devson.nvplayer.ui.screens.settings.PrivacyPolicyScreen
 import com.devson.nvplayer.ui.screen.settings.ToolScreen
@@ -110,13 +93,9 @@ import com.devson.nvplayer.ui.screen.settings.ControlLayoutEditorScreen
 @Composable
 fun AppNavigation(
     homeViewModel: HomeViewModel,
-    playerViewModel: () -> PlayerViewModel,
-    playerEngine: () -> MPVPlayerEngine,
     settingsViewModel: SettingsViewModel,
     videoListViewModel: VideoListViewModel,
     fileOpsViewModel: FileOperationsViewModel,
-    isInPipMode: Boolean = false,
-    onEnterPip: () -> Unit = {},
     initialUri: Uri? = null,
     onDeepLinkHandled: () -> Unit = {},
     shortcutDestination: String? = null,
@@ -168,56 +147,17 @@ fun AppNavigation(
     val topLevelRoutes = setOf("library", "video_list", "vault", "settings")
     val topLevelOrder = remember { listOf("library", "video_list", "vault", "settings") }
     val showBottomBar = currentRoute in topLevelRoutes && !isSelectionActive
-    val playbackSettings by settingsViewModel.playbackSettings.collectAsStateWithLifecycle()
     val isLiquidGlassEnabled by settingsViewModel.isLiquidGlassEnabled.collectAsStateWithLifecycle()
-
-    fun preparePlayerWindowForEntry(isLandscape: Boolean?) {
-        context.findActivity()?.let { act ->
-            if (playbackSettings.softButtonMode != SoftButtonMode.SHOW) {
-                val insetsController = WindowCompat.getInsetsController(act.window, act.window.decorView)
-                insetsController.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                insetsController.hide(
-                    WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars()
-                )
-            }
-            if (isLandscape != null) {
-                val target = if (isLandscape) {
-                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                } else {
-                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                }
-                if (act.requestedOrientation != target) {
-                    act.requestedOrientation = target
-                }
-            }
-        }
-    }
 
     fun navigateToPlayer(video: Video, queue: List<Video>, initialPositionMs: Long = 0L) {
         PerfTracer.markVideoClick(video.uri)
-        val isLandscape = when (playbackSettings.orientationMode) {
-            OrientationMode.LANDSCAPE, OrientationMode.AUTO -> true
-            OrientationMode.PORTRAIT -> false
-            OrientationMode.SYSTEM_DEFAULT -> {
-                video.width > 0 && video.height > 0 && video.width > video.height
-            }
-        }
-        preparePlayerWindowForEntry(isLandscape)
-
-        val playerVm = playerViewModel()
-        playerVm.setQueue(queue)
-        playerVm.prepareVideo(
-            uri = Uri.parse(video.uri),
-            playlistUris = queue.map { Uri.parse(it.uri) },
-            initialWidth = video.width,
-            initialHeight = video.height,
+        PerfTracer.markPlayerNavigationStart(video.uri)
+        PlayerActivity.launch(
+            context = context,
+            video = video,
+            queue = queue,
             initialPositionMs = initialPositionMs
         )
-        PerfTracer.markPlayerNavigationStart(video.uri)
-        navController.navigate("player") {
-            launchSingleTop = true
-        }
     }
 
     val onNavigateToPlayer: (Video, List<Video>) -> Unit = { video, queue ->
@@ -225,23 +165,12 @@ fun AppNavigation(
     }
 
     val onNavigateToPlayerStream: (Uri, List<Video>) -> Unit = { uri, queue ->
-        val isLandscape = when (playbackSettings.orientationMode) {
-            OrientationMode.LANDSCAPE, OrientationMode.AUTO -> true
-            OrientationMode.PORTRAIT -> false
-            OrientationMode.SYSTEM_DEFAULT -> null
-        }
-        preparePlayerWindowForEntry(isLandscape)
-
-        val playerVm = playerViewModel()
-        playerVm.setQueue(queue)
-        playerVm.prepareVideo(
-            uri = uri,
-            playlistUris = queue.map { Uri.parse(it.uri) }
-        )
         PerfTracer.markPlayerNavigationStart(uri.toString())
-        navController.navigate("player") {
-            launchSingleTop = true
-        }
+        PlayerActivity.launchStream(
+            context = context,
+            uri = uri,
+            queue = queue
+        )
     }
 
     val initialScreen = remember { settingsViewModel.getInitialDefaultScreen() }
@@ -357,100 +286,84 @@ fun AppNavigation(
                 startDestination = startDestination,
                 modifier = Modifier.fillMaxSize(),
                 enterTransition = {
-                    if (targetState.destination.route == "player" || initialState.destination.route == "player") {
-                        fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing))
-                    } else {
-                        val initialRoute = initialState.destination.route
-                        val targetRoute = targetState.destination.route
-                        val initialIndex = topLevelOrder.indexOf(initialRoute)
-                        val targetIndex = topLevelOrder.indexOf(targetRoute)
-                        val towards = if (initialIndex != -1 && targetIndex != -1) {
-                            if (targetIndex > initialIndex) {
-                                AnimatedContentTransitionScope.SlideDirection.Left
-                            } else {
-                                AnimatedContentTransitionScope.SlideDirection.Right
-                            }
-                        } else {
+                    val initialRoute = initialState.destination.route
+                    val targetRoute = targetState.destination.route
+                    val initialIndex = topLevelOrder.indexOf(initialRoute)
+                    val targetIndex = topLevelOrder.indexOf(targetRoute)
+                    val towards = if (initialIndex != -1 && targetIndex != -1) {
+                        if (targetIndex > initialIndex) {
                             AnimatedContentTransitionScope.SlideDirection.Left
+                        } else {
+                            AnimatedContentTransitionScope.SlideDirection.Right
                         }
-                        slideIntoContainer(
-                            towards = towards,
-                            animationSpec = tween(240, easing = FastOutSlowInEasing),
-                            initialOffset = { it / 6 }
-                        ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
+                    } else {
+                        AnimatedContentTransitionScope.SlideDirection.Left
                     }
+                    slideIntoContainer(
+                        towards = towards,
+                        animationSpec = tween(240, easing = FastOutSlowInEasing),
+                        initialOffset = { it / 6 }
+                    ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
                 },
                 exitTransition = {
-                    if (targetState.destination.route == "player" || initialState.destination.route == "player") {
-                        fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
-                    } else {
-                        val initialRoute = initialState.destination.route
-                        val targetRoute = targetState.destination.route
-                        val initialIndex = topLevelOrder.indexOf(initialRoute)
-                        val targetIndex = topLevelOrder.indexOf(targetRoute)
-                        val towards = if (initialIndex != -1 && targetIndex != -1) {
-                            if (targetIndex > initialIndex) {
-                                AnimatedContentTransitionScope.SlideDirection.Left
-                            } else {
-                                AnimatedContentTransitionScope.SlideDirection.Right
-                            }
-                        } else {
+                    val initialRoute = initialState.destination.route
+                    val targetRoute = targetState.destination.route
+                    val initialIndex = topLevelOrder.indexOf(initialRoute)
+                    val targetIndex = topLevelOrder.indexOf(targetRoute)
+                    val towards = if (initialIndex != -1 && targetIndex != -1) {
+                        if (targetIndex > initialIndex) {
                             AnimatedContentTransitionScope.SlideDirection.Left
+                        } else {
+                            AnimatedContentTransitionScope.SlideDirection.Right
                         }
-                        slideOutOfContainer(
-                            towards = towards,
-                            animationSpec = tween(220, easing = FastOutSlowInEasing),
-                            targetOffset = { it / 6 }
-                        ) + fadeOut(animationSpec = tween(180, easing = LinearEasing))
+                    } else {
+                        AnimatedContentTransitionScope.SlideDirection.Left
                     }
+                    slideOutOfContainer(
+                        towards = towards,
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        targetOffset = { it / 6 }
+                    ) + fadeOut(animationSpec = tween(180, easing = LinearEasing))
                 },
                 popEnterTransition = {
-                    if (initialState.destination.route == "player" || targetState.destination.route == "player") {
-                        fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing))
-                    } else {
-                        val initialRoute = initialState.destination.route
-                        val targetRoute = targetState.destination.route
-                        val initialIndex = topLevelOrder.indexOf(initialRoute)
-                        val targetIndex = topLevelOrder.indexOf(targetRoute)
-                        val towards = if (initialIndex != -1 && targetIndex != -1) {
-                            if (targetIndex > initialIndex) {
-                                AnimatedContentTransitionScope.SlideDirection.Left
-                            } else {
-                                AnimatedContentTransitionScope.SlideDirection.Right
-                            }
+                    val initialRoute = initialState.destination.route
+                    val targetRoute = targetState.destination.route
+                    val initialIndex = topLevelOrder.indexOf(initialRoute)
+                    val targetIndex = topLevelOrder.indexOf(targetRoute)
+                    val towards = if (initialIndex != -1 && targetIndex != -1) {
+                        if (targetIndex > initialIndex) {
+                            AnimatedContentTransitionScope.SlideDirection.Left
                         } else {
                             AnimatedContentTransitionScope.SlideDirection.Right
                         }
-                        slideIntoContainer(
-                            towards = towards,
-                            animationSpec = tween(240, easing = FastOutSlowInEasing),
-                            initialOffset = { it / 6 }
-                        ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
+                    } else {
+                        AnimatedContentTransitionScope.SlideDirection.Right
                     }
+                    slideIntoContainer(
+                        towards = towards,
+                        animationSpec = tween(240, easing = FastOutSlowInEasing),
+                        initialOffset = { it / 6 }
+                    ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
                 },
                 popExitTransition = {
-                    if (initialState.destination.route == "player" || targetState.destination.route == "player") {
-                        fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
-                    } else {
-                        val initialRoute = initialState.destination.route
-                        val targetRoute = targetState.destination.route
-                        val initialIndex = topLevelOrder.indexOf(initialRoute)
-                        val targetIndex = topLevelOrder.indexOf(targetRoute)
-                        val towards = if (initialIndex != -1 && targetIndex != -1) {
-                            if (targetIndex > initialIndex) {
-                                AnimatedContentTransitionScope.SlideDirection.Left
-                            } else {
-                                AnimatedContentTransitionScope.SlideDirection.Right
-                            }
+                    val initialRoute = initialState.destination.route
+                    val targetRoute = targetState.destination.route
+                    val initialIndex = topLevelOrder.indexOf(initialRoute)
+                    val targetIndex = topLevelOrder.indexOf(targetRoute)
+                    val towards = if (initialIndex != -1 && targetIndex != -1) {
+                        if (targetIndex > initialIndex) {
+                            AnimatedContentTransitionScope.SlideDirection.Left
                         } else {
                             AnimatedContentTransitionScope.SlideDirection.Right
                         }
-                        slideOutOfContainer(
-                            towards = towards,
-                            animationSpec = tween(220, easing = FastOutSlowInEasing),
-                            targetOffset = { it / 6 }
-                        ) + fadeOut(animationSpec = tween(180, easing = LinearEasing))
+                    } else {
+                        AnimatedContentTransitionScope.SlideDirection.Right
                     }
+                    slideOutOfContainer(
+                        towards = towards,
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        targetOffset = { it / 6 }
+                    ) + fadeOut(animationSpec = tween(180, easing = LinearEasing))
                 }
             ) {
         composable("network_history") {
@@ -1001,10 +914,16 @@ fun AppNavigation(
             val videos = remember(feedVideosState) {
                 feedVideosState ?: videoListViewModel.videosFlat.value
             }
+            val feedEngine = remember(context) { MPVPlayerEngine(context.applicationContext) }
+            DisposableEffect(feedEngine) {
+                onDispose {
+                    feedEngine.release()
+                }
+            }
             FeedScreen(
                 videos     = videos,
                 startIndex = startIndex,
-                engine     = playerEngine(),
+                engine     = feedEngine,
                 onBack     = safePopBackStack,
                 onPlayVideoInPlayer = { video, playlist ->
                     onNavigateToPlayer(video, playlist)
@@ -1034,144 +953,6 @@ fun AppNavigation(
                     navigateToPlayer(video, queueVideos, lastPositionMs)
                 },
                 onBack = safePopBackStack
-            )
-        }
-
-        composable(
-            route = "player",
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None }
-        ) {
-            val playerVm = playerViewModel()
-            val playbackState by playerVm.playbackState.collectAsStateWithLifecycle()
-            val isPlaying by playerVm.isPlaying.collectAsStateWithLifecycle()
-            val currentUri by playerVm.currentUri.collectAsStateWithLifecycle()
-            val videoWidth by playerVm.videoWidth.collectAsStateWithLifecycle()
-            val videoHeight by playerVm.videoHeight.collectAsStateWithLifecycle()
-            val videoRotation by playerVm.videoRotation.collectAsStateWithLifecycle()
-            val preFetchedMetadata by playerVm.preFetchedMetadata.collectAsStateWithLifecycle()
-            val savedBrightness by playerVm.savedBrightness.collectAsStateWithLifecycle()
-            val savedVolume by playerVm.savedVolume.collectAsStateWithLifecycle()
-            val playbackSettings by settingsViewModel.playbackSettings.collectAsStateWithLifecycle()
-            val seekBarStyle = playbackSettings.seekBarStyle
-
-            val settingsActions = remember(playerVm, settingsViewModel) {
-                PlayerSettingsActions(
-                    onSpeedSelected = { playerVm.updateCustomPlaybackSpeed(it) },
-                    onUpdateDoubleTapAction = { settingsViewModel.updateDoubleTapAction(it) },
-                    onUpdateDoubleTapSeekDuration = { playerVm.updateDoubleTapSeekDuration(it) },
-                    onUpdateTwoFingerAction = { settingsViewModel.updateTwoFingerAction(it) },
-                    onUpdateThreeFingerAction = { settingsViewModel.updateThreeFingerAction(it) },
-                    onUpdateLongPressEnabled = { settingsViewModel.updateLongPressEnabled(it) },
-                    onUpdateTapAndHoldSpeed = { playerVm.updateTapAndHoldSpeed(it) },
-                    onUpdateLongPressSpeed = { settingsViewModel.updateLongPressSpeed(it) },
-                    onUpdateOrientationMode = { settingsViewModel.updateOrientationMode(it) },
-                    onUpdateFullScreenMode = { settingsViewModel.updateFullScreenMode(it) },
-                    onUpdateAspectMode = { settingsViewModel.updateAspectMode(it) },
-                    onUpdateSoftButtonMode = { settingsViewModel.updateSoftButtonMode(it) },
-                    onUpdateControlIconSize = { settingsViewModel.updateControlIconSize(it) },
-                    onUpdateSeekBarStyle = { settingsViewModel.updateSeekBarStyle(it) },
-                    onUpdateAutoPlayEnabled = { settingsViewModel.updateAutoPlayEnabled(it) },
-                    onUpdateShowSeekButtons = { settingsViewModel.updateShowSeekButtons(it) },
-                    onUpdateShowNextPrevButtons = { settingsViewModel.updateShowNextPrevButtons(it) },
-                    onUpdateShowRemainingTime = { settingsViewModel.updateShowRemainingTime(it) },
-                    onUpdateShowBatteryClockOverlay = { settingsViewModel.updateShowBatteryClockOverlay(it) },
-                    onUpdateShowStatsOverlay = { settingsViewModel.updateShowStatsOverlay(it) },
-                    onUpdatePauseWhenObstructed = { settingsViewModel.updatePauseWhenObstructed(it) },
-                    onUpdateKeepAwakeAlways = { settingsViewModel.updateKeepAwakeAlways(it) },
-                    onUpdateIsBottomLayoutEnabled = { settingsViewModel.updateIsBottomLayoutEnabled(it) },
-                    onUpdateShowControlGradients = { settingsViewModel.updateShowControlGradients(it) },
-                    onUpdateShowUpNextQueue = { settingsViewModel.updateShowUpNextQueue(it) },
-                    onUpdateIsAmbientModeEnabled = { settingsViewModel.updateIsAmbientModeEnabled(it) },
-                    onUpdateAmbientBlurStyle = { settingsViewModel.updateAmbientBlurStyle(it) },
-                    onUpdateSaveBrightnessLevel = { settingsViewModel.updateSaveBrightnessLevel(it) },
-                    onUpdateBackgroundPlayEnabled = { settingsViewModel.updateBackgroundPlayEnabled(it) }
-                )
-            }
-
-            val subtitleActions = remember(playerVm, settingsViewModel) {
-                PlayerSubtitleActions(
-                    onSelectSubtitleTrack = { playerVm.selectSubtitleTrack(it) },
-                    onSetSubtitleDelay = { playerVm.setSubtitleDelay(it) },
-                    onSeekNextSubtitle = { playerVm.seekNextSubtitle() },
-                    onSeekPrevSubtitle = { playerVm.seekPrevSubtitle() },
-                    onUpdateUseSystemCaptionStyle = { settingsViewModel.updateUseSystemCaptionStyle(it) },
-                    onUpdateSubtitleFont = { settingsViewModel.updateSubtitleFont(it) },
-                    onUpdateIsSubtitleBold = { settingsViewModel.updateIsSubtitleBold(it) },
-                    onUpdateForceAssSubtitleOverride = { settingsViewModel.updateForceAssSubtitleOverride(it) },
-                    onUpdateSubtitleTextSizeScale = { settingsViewModel.updateSubtitleTextSizeScale(it) },
-                    onUpdateSubtitleBgStyle = { settingsViewModel.updateSubtitleBgStyle(it) },
-                    onUpdateSubtitleDelay = { settingsViewModel.updateSubtitleDelay(it) },
-                    onUpdateSubtitleVerticalOffset = { settingsViewModel.updateSubtitleVerticalOffset(it) },
-                    onUpdateSubtitleGesturesEnabled = { settingsViewModel.updateSubtitleGesturesEnabled(it) }
-                )
-            }
-
-            val enhanceActions = remember(playerVm) {
-                PlayerEnhanceActions(
-                    onUpdateEnhanceMode = { playerVm.updateEnhanceMode(it) },
-                    onUpdateEnhanceSaturation = { playerVm.updateEnhanceSaturation(it) },
-                    onUpdateEnhanceContrast = { playerVm.updateEnhanceContrast(it) },
-                    onUpdateEnhanceBrightness = { playerVm.updateEnhanceBrightness(it) },
-                    onUpdateEnhanceGamma = { playerVm.updateEnhanceGamma(it) },
-                    onUpdateEnhanceHue = { playerVm.updateEnhanceHue(it) }
-                )
-            }
-
-            PlayerScreen(
-                onSetDynamicSpeedActive = { playerVm.setDynamicSpeedActive(it) },
-                networkSpeedBpsProvider = { playerVm.networkSpeedBytesPerSec.value },
-                bufferDurationSecProvider = { playerVm.bufferDurationSeconds.value },
-                currentPositionProvider = { playerVm.currentPosition.value },
-                bufferedPositionProvider = { playerVm.bufferedPosition.value },
-                viewModel = playerVm,
-                onSetAudioBoostVolume = { playerVm.setAudioBoostVolume(it) },
-                playbackState = playbackState,
-                isPlaying = isPlaying,
-                duration = 0L,
-                currentUri = currentUri,
-                videoWidth = videoWidth,
-                videoHeight = videoHeight,
-                videoRotation = videoRotation,
-                preFetchedMetadata = preFetchedMetadata,
-                playbackSpeed = 1.0f,
-                savedBrightness = savedBrightness,
-                savedVolume = savedVolume,
-                onPlayPauseToggle = { playerVm.togglePlayback() },
-                onSeek = { pos, precise -> playerVm.seekTo(pos, precise) },
-                onSetPlaybackSpeed = { playerVm.setPlaybackSpeed(it) },
-                onCycleSubtitle = { playerVm.cycleSubtitle() },
-                onCycleAudio = { playerVm.cycleAudio() },
-                onBackClick = {
-                    val closingUri = playerVm.currentUri.value
-                    playerVm.savePlaybackProgress()
-                    if (closingUri != null) {
-                        videoListViewModel.setLastClosedVideoUri(closingUri.toString())
-                    }
-                    safePopBackStack()
-                },
-                onSurfaceReady = { playerVm.loadVideoIfNeeded() },
-                onSaveBrightness = { playerVm.saveBrightness(it) },
-                onSaveVolume = { playerVm.saveVolume(it) },
-                seekBarStyle = seekBarStyle,
-                onNextClick = { playerVm.playNext() },
-                onPrevClick = { playerVm.playPrevious() },
-                onToggleAudioBooster = { playerVm.toggleAudioBooster(it) },
-                playbackSettings = playbackSettings,
-                settingsActions = settingsActions,
-                subtitleActions = subtitleActions,
-                enhanceActions = enhanceActions,
-                onTakeVideoScreenshot = { playerVm.takeVideoScreenshot() },
-                onSelectChapter = { playerVm.selectChapter(it) },
-                onUpdateDecoderMode = { playerVm.updateDecoderMode(it) },
-                onCycleAspectMode = { playerVm.cycleAspectMode() },
-                isInPipMode = isInPipMode,
-                onEnterPip = onEnterPip,
-                onQueueVisibleChange = { playerVm.setQueueVisible(it) },
-                onQueueVideoClick = { playerVm.selectQueueVideo(it) },
-                onUpdateQueueLayoutMode = { settingsViewModel.updateQueueLayoutMode(it) }
             )
         }
         }

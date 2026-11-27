@@ -22,38 +22,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModelProvider
 import com.devson.nvplayer.data.media.MediaStoreHelper
 import com.devson.nvplayer.data.repository.VideoRepository
-import com.devson.nvplayer.player.engine.MPVPlayerEngine
 import com.devson.nvplayer.ui.navigation.AppNavigation
 import com.devson.nvplayer.ui.theme.NosvedPlayerTheme
 import com.devson.nvplayer.viewmodel.HomeViewModel
-import com.devson.nvplayer.viewmodel.PlayerViewModel
 import com.devson.nvplayer.viewmodel.SettingsViewModel
 import com.devson.nvplayer.viewmodel.VideoListViewModel
 import com.devson.nvplayer.viewmodel.FileOperationsViewModel
-import android.content.res.Configuration
-import android.util.Log
-import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.IntentFilter
+import android.util.Log
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.Lifecycle
-import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import android.net.Uri
 import com.devson.nvplayer.data.repository.PlaybackSettingsRepository
 import com.devson.nvplayer.data.repository.ViewSettingsRepository
-import com.devson.nvplayer.player.service.MediaPlaybackService
 import com.devson.nvplayer.util.PerfTracer
 import com.devson.nvplayer.util.StreamUrlValidator
 
 class MainActivity : FragmentActivity() {
 
-    private val _isInPipMode = mutableStateOf(false)
     private val deepLinkUri = mutableStateOf<Uri?>(null)
     private val shortcutDestination = mutableStateOf<String?>(null)
 
@@ -134,76 +121,6 @@ class MainActivity : FragmentActivity() {
         return uri
     }
 
-    private val pipReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent == null || !playerViewModelLazy.isInitialized()) return
-            when (intent.action) {
-                "com.devson.nvplayer.PIP_PREV" -> playerViewModel.playPrevious()
-                "com.devson.nvplayer.PIP_PLAY_PAUSE" -> {
-                    playerViewModel.togglePlayback()
-                    updatePipActions()
-                }
-                "com.devson.nvplayer.PIP_NEXT" -> playerViewModel.playNext()
-            }
-        }
-    }
-
-    private fun buildPipActionsList(): List<android.app.RemoteAction> {
-        val actions = mutableListOf<android.app.RemoteAction>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // 1. Prev Action
-            val prevIntent = Intent("com.devson.nvplayer.PIP_PREV")
-            val prevPendingIntent = PendingIntent.getBroadcast(
-                this,
-                1,
-                prevIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val prevIcon = android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_previous)
-            val prevAction = android.app.RemoteAction(prevIcon, "Previous", "Previous", prevPendingIntent)
-            prevAction.setEnabled(playerViewModel.hasPrevious.value)
-            actions.add(prevAction)
-
-            // 2. Play/Pause Action
-            val isPlaying = playerViewModel.isPlaying.value
-            val playPauseIconRes = if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
-            val playPauseTitle = if (isPlaying) "Pause" else "Play"
-            val playPauseIntent = Intent("com.devson.nvplayer.PIP_PLAY_PAUSE")
-            val playPausePendingIntent = PendingIntent.getBroadcast(
-                this,
-                2,
-                playPauseIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val playPauseIcon = android.graphics.drawable.Icon.createWithResource(this, playPauseIconRes)
-            val playPauseAction = android.app.RemoteAction(playPauseIcon, playPauseTitle, playPauseTitle, playPausePendingIntent)
-            actions.add(playPauseAction)
-
-            // 3. Next Action
-            val nextIntent = Intent("com.devson.nvplayer.PIP_NEXT")
-            val nextPendingIntent = PendingIntent.getBroadcast(
-                this,
-                3,
-                nextIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val nextIcon = android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_next)
-            val nextAction = android.app.RemoteAction(nextIcon, "Next", "Next", nextPendingIntent)
-            nextAction.setEnabled(playerViewModel.hasNext.value)
-            actions.add(nextAction)
-        }
-        return actions
-    }
-
-    private fun updatePipActions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val params = android.app.PictureInPictureParams.Builder()
-                .setActions(buildPipActionsList())
-                .build()
-            setPictureInPictureParams(params)
-        }
-    }
-
     private val mediaStoreHelper by lazy { MediaStoreHelper(this) }
     private val repository by lazy { VideoRepository(mediaStoreHelper, this) }
     private val viewSettingsRepo by lazy { ViewSettingsRepository.getInstance(applicationContext) }
@@ -213,13 +130,6 @@ class MainActivity : FragmentActivity() {
     private val settingsViewModel by lazy { ViewModelProvider(this)[SettingsViewModel::class.java] }
     private val videoListViewModel by lazy { VideoListViewModel(repository, viewSettingsRepo, playbackSettingsRepo) }
     private val fileOpsViewModel by lazy { ViewModelProvider(this)[FileOperationsViewModel::class.java] }
-
-    private val playerEngine by lazy { MPVPlayerEngine(applicationContext) }
-    private val playerViewModelLazy = lazy {
-        val factory = PlayerViewModel.Factory(application, playerEngine)
-        ViewModelProvider(this, factory)[PlayerViewModel::class.java]
-    }
-    private val playerViewModel by playerViewModelLazy
 
     private val requestNotificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -254,43 +164,6 @@ class MainActivity : FragmentActivity() {
 
         val uri = handleIntent(intent)
         deepLinkUri.value = uri
-        if (uri != null) {
-            logExternalVideoHistory(uri)
-        }
-
-
-        // Register PiP action receiver
-        val filter = IntentFilter().apply {
-            addAction("com.devson.nvplayer.PIP_PREV")
-            addAction("com.devson.nvplayer.PIP_PLAY_PAUSE")
-            addAction("com.devson.nvplayer.PIP_NEXT")
-        }
-        ContextCompat.registerReceiver(
-            this,
-            pipReceiver,
-            filter,
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-
-        // Listen for playback and navigation state changes to update PiP actions dynamically only when in PiP mode
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                snapshotFlow { _isInPipMode.value }
-                    .collectLatest { inPip ->
-                        if (inPip && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && playerViewModelLazy.isInitialized()) {
-                            combine(
-                                playerViewModel.isPlaying,
-                                playerViewModel.hasNext,
-                                playerViewModel.hasPrevious
-                            ) { _, _, _ -> }.collect {
-                                updatePipActions()
-                            }
-                        }
-                    }
-            }
-        }
-
-
 
         checkAndRequestPermissions()
         optimizeDisplayRefreshRate()
@@ -315,13 +188,9 @@ class MainActivity : FragmentActivity() {
                 ) {
                     AppNavigation(
                         homeViewModel = homeViewModel,
-                        playerViewModel = { playerViewModel },
-                        playerEngine = { playerEngine },
                         settingsViewModel = settingsViewModel,
                         videoListViewModel = videoListViewModel,
                         fileOpsViewModel = fileOpsViewModel,
-                        isInPipMode = _isInPipMode.value,
-                        onEnterPip = { enterPipMode() },
                         initialUri = deepLinkUri.value,
                         onDeepLinkHandled = { deepLinkUri.value = null },
                         shortcutDestination = shortcutDestination.value,
@@ -341,7 +210,6 @@ class MainActivity : FragmentActivity() {
         val uri = handleIntent(intent)
         if (uri != null) {
             deepLinkUri.value = uri
-            logExternalVideoHistory(uri)
         }
     }
 
@@ -385,154 +253,5 @@ class MainActivity : FragmentActivity() {
         } else {
             requestPermissionLauncher.launch(permission)
         }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) {
-            return
-        }
-        val bgPlayEnabled = if (playerViewModelLazy.isInitialized()) playerViewModel.playbackSettings.value.backgroundPlayEnabled else false
-        if (bgPlayEnabled && playerViewModelLazy.isInitialized() && playerViewModel.isPlaying.value) {
-            return
-        }
-        if (playerViewModelLazy.isInitialized()) {
-            playerViewModel.pause()
-        }
-    }
-
-    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        _isInPipMode.value = isInPictureInPictureMode
-    }
-
-    @Suppress("DEPRECATION")
-    private fun enterPipMode() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    val width = playerViewModel.videoWidth.value.coerceAtLeast(1)
-                    val height = playerViewModel.videoHeight.value.coerceAtLeast(1)
-                    val ratio = width.toFloat() / height.toFloat()
-                    val builder = android.app.PictureInPictureParams.Builder()
-                    if (ratio in 0.4184f..2.39f) {
-                        builder.setAspectRatio(android.util.Rational(width.toInt(), height.toInt()))
-                    }
-                    builder.setActions(buildPipActionsList())
-                    enterPictureInPictureMode(builder.build())
-                } else {
-                    enterPictureInPictureMode()
-                }
-            } catch (e: Exception) {
-                Log.e("MainActivity", "Failed to enter PiP mode", e)
-            }
-        }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        val serviceIntent = Intent(this, MediaPlaybackService::class.java)
-        stopService(serviceIntent)
-    }
-
-    override fun onStop() {
-        super.onStop()
-        val bgPlayEnabled = if (playerViewModelLazy.isInitialized()) playerViewModel.playbackSettings.value.backgroundPlayEnabled else false
-        if (bgPlayEnabled && playerViewModelLazy.isInitialized() && playerViewModel.isPlaying.value) {
-            val title = playerViewModel.currentUri.value?.lastPathSegment ?: "Video Playback"
-            val serviceIntent = Intent(this, MediaPlaybackService::class.java).apply {
-                data = playerViewModel.currentUri.value
-                putExtra(MediaPlaybackService.EXTRA_VIDEO_TITLE, title)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(serviceIntent)
-            } else {
-                startService(serviceIntent)
-            }
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        try {
-            unregisterReceiver(pipReceiver)
-        } catch (_: Exception) {}
-        val serviceIntent = Intent(this, MediaPlaybackService::class.java)
-        stopService(serviceIntent)
-    }
-
-    private fun logExternalVideoHistory(uri: Uri) {
-        val vm = playerViewModel
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val fileName = getFileNameFromUri(this@MainActivity, uri)
-                val path = getPathFromUri(this@MainActivity, uri)
-                val metadataResult = com.devson.nvplayer.data.mediainfo.MediaInfoOps.extractBasicMetadata(
-                    this@MainActivity,
-                    uri,
-                    fileName
-                )
-                val metadata = metadataResult.getOrNull()
-                val duration = metadata?.durationMs ?: 0L
-                val size = metadata?.sizeBytes ?: 0L
-                val width = metadata?.width ?: 0
-                val height = metadata?.height ?: 0
-
-                val video = com.devson.nvplayer.domain.model.Video(
-                    uri = uri.toString(),
-                    title = fileName,
-                    duration = duration,
-                    folderName = "",
-                    path = path,
-                    size = size,
-                    width = width,
-                    height = height,
-                    dateAdded = System.currentTimeMillis(),
-                    dateModified = System.currentTimeMillis()
-                )
-
-                vm.insertOrUpdateHistory(video)
-            } catch (e: Exception) {
-                Log.e("MainActivity", "Failed to log external video history", e)
-            }
-        }
-    }
-
-    private fun getFileNameFromUri(context: Context, uri: Uri): String {
-        if (uri.scheme == "file") {
-            return java.io.File(uri.path ?: "").name
-        } else if (uri.scheme == "content") {
-            try {
-                context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                    val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                    if (nameIndex != -1 && cursor.moveToFirst()) {
-                        return cursor.getString(nameIndex)
-                    }
-                }
-            } catch (e: Exception) {
-                // fallback
-            }
-        }
-        return uri.lastPathSegment ?: "Unknown Video"
-    }
-
-    private fun getPathFromUri(context: Context, uri: Uri): String {
-        if (uri.scheme == "file") {
-            return uri.path ?: uri.toString()
-        } else if (uri.scheme == "content") {
-            try {
-                val projection = arrayOf(android.provider.MediaStore.Video.Media.DATA)
-                context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
-                    val columnIndex = cursor.getColumnIndex(android.provider.MediaStore.Video.Media.DATA)
-                    if (columnIndex != -1 && cursor.moveToFirst()) {
-                        return cursor.getString(columnIndex)
-                    }
-                }
-            } catch (e: Exception) {
-                // fallback
-            }
-        }
-        return uri.toString()
     }
 }

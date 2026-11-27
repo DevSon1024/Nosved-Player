@@ -25,6 +25,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.devson.nvplayer.player.engine.PlayerEngine
 import com.devson.nvplayer.player.engine.PlayerState
+import com.devson.nvplayer.player.engine.SeekbarState
 import com.devson.nvplayer.player.model.TrackInfo
 import com.devson.nvplayer.player.model.ChapterInfo
 import com.devson.nvplayer.player.model.AudioDecoderMode
@@ -76,6 +77,7 @@ class PlayerViewModel(
     val isPlaying: StateFlow<Boolean> = playerEngine.isPlaying
     val currentPosition: StateFlow<Long> = playerEngine.currentPosition
     val duration: StateFlow<Long> = playerEngine.duration
+    val seekbarState: StateFlow<SeekbarState> = playerEngine.seekbarState
     val playbackState: StateFlow<PlayerState> = playerEngine.playbackState
     val videoWidth: StateFlow<Long> = playerEngine.videoWidth
     val videoHeight: StateFlow<Long> = playerEngine.videoHeight
@@ -668,6 +670,7 @@ class PlayerViewModel(
         if (_isFrameCaptureMode.value) {
             exitFrameCaptureMode()
         }
+        playerEngine.prepareMediaSession(uri.toString())
         _currentUri.value = uri
         _playlist.value = playlistUris
         initialResumePositionMs = initialPositionMs
