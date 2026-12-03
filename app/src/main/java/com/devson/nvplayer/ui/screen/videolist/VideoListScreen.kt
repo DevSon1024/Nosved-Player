@@ -61,6 +61,7 @@ import com.devson.nvplayer.domain.model.ViewMode
 import com.devson.nvplayer.domain.model.applySort
 import com.devson.nvplayer.ui.components.CustomRenameDialog
 import com.devson.nvplayer.ui.common.components.fab.NosvedExpressiveFab
+import com.devson.nvplayer.ui.theme.NosvedMotion
 import com.devson.nvplayer.ui.common.components.fab.NosvedFabPreviewData
 import com.devson.nvplayer.ui.common.components.fab.nosvedQuickFabPosition
 import androidx.lifecycle.Lifecycle
@@ -863,23 +864,32 @@ fun VideoListScreen(
                                 targetState = selectedFolder,
                                 transitionSpec = {
                                     if (initialState == null && targetState != null) {
-                                        slideIntoContainer(
+                                        (slideIntoContainer(
                                             towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                                            animationSpec = tween(350, easing = FastOutSlowInEasing)
-                                        ) togetherWith slideOutOfContainer(
+                                            animationSpec = NosvedMotion.emphasizedEnterSpec(NosvedMotion.DURATION_MEDIUM_3)
+                                        ) + fadeIn(
+                                            animationSpec = NosvedMotion.standardEnterSpec(NosvedMotion.DURATION_MEDIUM_1)
+                                        )) togetherWith (slideOutOfContainer(
                                             towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                                            animationSpec = tween(350, easing = FastOutSlowInEasing)
-                                        )
+                                            animationSpec = NosvedMotion.emphasizedExitSpec(NosvedMotion.DURATION_SHORT_4)
+                                        ) + fadeOut(
+                                            animationSpec = NosvedMotion.standardExitSpec(NosvedMotion.DURATION_SHORT_3)
+                                        ))
                                     } else if (initialState != null && targetState == null) {
-                                        slideIntoContainer(
+                                        (slideIntoContainer(
                                             towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                                            animationSpec = tween(350, easing = FastOutSlowInEasing)
-                                        ) togetherWith slideOutOfContainer(
+                                            animationSpec = NosvedMotion.emphasizedEnterSpec(NosvedMotion.DURATION_MEDIUM_3)
+                                        ) + fadeIn(
+                                            animationSpec = NosvedMotion.standardEnterSpec(NosvedMotion.DURATION_MEDIUM_1)
+                                        )) togetherWith (slideOutOfContainer(
                                             towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                                            animationSpec = tween(350, easing = FastOutSlowInEasing)
-                                        )
+                                            animationSpec = NosvedMotion.emphasizedExitSpec(NosvedMotion.DURATION_SHORT_4)
+                                        ) + fadeOut(
+                                            animationSpec = NosvedMotion.standardExitSpec(NosvedMotion.DURATION_SHORT_3)
+                                        ))
                                     } else {
-                                        fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(220))
+                                        fadeIn(animationSpec = NosvedMotion.standardEnterSpec()) togetherWith
+                                            fadeOut(animationSpec = NosvedMotion.standardExitSpec())
                                     }
                                 },
                                 label = "FolderTransition",

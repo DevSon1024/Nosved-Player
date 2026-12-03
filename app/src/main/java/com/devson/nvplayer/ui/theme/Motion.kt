@@ -1,9 +1,11 @@
 package com.devson.nvplayer.ui.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -34,6 +36,83 @@ object NosvedMotion {
 
     const val PRESS_STIFFNESS = 500f
     const val PRESS_DAMPING = 0.78f
+
+    // Material 3 Easing Tokens (m3.material.io/styles/motion/easing-and-duration/tokens-specs)
+    val EmphasizedDecelerateEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
+    val EmphasizedAccelerateEasing = CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f)
+    val EmphasizedEasing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
+
+    val StandardDecelerateEasing = CubicBezierEasing(0.0f, 0.0f, 0.0f, 1.0f)
+    val StandardAccelerateEasing = CubicBezierEasing(0.3f, 0.0f, 1.0f, 1.0f)
+    val StandardEasing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
+
+    // Material 3 Duration Scale Tokens (ms)
+    const val DURATION_SHORT_1 = 50
+    const val DURATION_SHORT_2 = 100
+    const val DURATION_SHORT_3 = 150
+    const val DURATION_SHORT_4 = 200
+    const val DURATION_MEDIUM_1 = 250
+    const val DURATION_MEDIUM_2 = 300
+    const val DURATION_MEDIUM_3 = 350
+    const val DURATION_MEDIUM_4 = 400
+    const val DURATION_LONG_1 = 450
+    const val DURATION_LONG_2 = 500
+    const val DURATION_LONG_3 = 550
+    const val DURATION_LONG_4 = 600
+
+    fun <T> emphasizedEnterSpec(
+        durationMillis: Int = DURATION_MEDIUM_4,
+        delayMillis: Int = 0
+    ): FiniteAnimationSpec<T> = tween(
+        durationMillis = durationMillis,
+        delayMillis = delayMillis,
+        easing = EmphasizedDecelerateEasing
+    )
+
+    fun <T> emphasizedExitSpec(
+        durationMillis: Int = DURATION_SHORT_4,
+        delayMillis: Int = 0
+    ): FiniteAnimationSpec<T> = tween(
+        durationMillis = durationMillis,
+        delayMillis = delayMillis,
+        easing = EmphasizedAccelerateEasing
+    )
+
+    fun <T> emphasizedInScreenSpec(
+        durationMillis: Int = DURATION_LONG_2,
+        delayMillis: Int = 0
+    ): FiniteAnimationSpec<T> = tween(
+        durationMillis = durationMillis,
+        delayMillis = delayMillis,
+        easing = EmphasizedEasing
+    )
+
+    fun <T> standardEnterSpec(
+        durationMillis: Int = DURATION_MEDIUM_1,
+        delayMillis: Int = 0
+    ): FiniteAnimationSpec<T> = tween(
+        durationMillis = durationMillis,
+        delayMillis = delayMillis,
+        easing = StandardDecelerateEasing
+    )
+
+    fun <T> standardExitSpec(
+        durationMillis: Int = DURATION_SHORT_4,
+        delayMillis: Int = 0
+    ): FiniteAnimationSpec<T> = tween(
+        durationMillis = durationMillis,
+        delayMillis = delayMillis,
+        easing = StandardAccelerateEasing
+    )
+
+    fun <T> standardInScreenSpec(
+        durationMillis: Int = DURATION_MEDIUM_2,
+        delayMillis: Int = 0
+    ): FiniteAnimationSpec<T> = tween(
+        durationMillis = durationMillis,
+        delayMillis = delayMillis,
+        easing = StandardEasing
+    )
 
     fun <T> fabMenuSpatialSpec(
         stiffness: Float = FAB_MENU_STIFFNESS,

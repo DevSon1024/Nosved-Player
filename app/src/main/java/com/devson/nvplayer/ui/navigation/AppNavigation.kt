@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.devson.nvplayer.domain.model.DefaultScreen
+import com.devson.nvplayer.ui.theme.NosvedMotion
 import com.devson.nvplayer.util.PerfTracer
 import com.devson.nvplayer.util.findActivity
 import androidx.compose.foundation.layout.Box
@@ -301,9 +302,9 @@ fun AppNavigation(
                     }
                     slideIntoContainer(
                         towards = towards,
-                        animationSpec = tween(240, easing = FastOutSlowInEasing),
+                        animationSpec = NosvedMotion.emphasizedEnterSpec(NosvedMotion.DURATION_MEDIUM_3),
                         initialOffset = { it / 6 }
-                    ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
+                    ) + fadeIn(animationSpec = NosvedMotion.standardEnterSpec(NosvedMotion.DURATION_MEDIUM_1))
                 },
                 exitTransition = {
                     val initialRoute = initialState.destination.route
@@ -321,9 +322,9 @@ fun AppNavigation(
                     }
                     slideOutOfContainer(
                         towards = towards,
-                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        animationSpec = NosvedMotion.emphasizedExitSpec(NosvedMotion.DURATION_SHORT_4),
                         targetOffset = { it / 6 }
-                    ) + fadeOut(animationSpec = tween(180, easing = LinearEasing))
+                    ) + fadeOut(animationSpec = NosvedMotion.standardExitSpec(NosvedMotion.DURATION_SHORT_3))
                 },
                 popEnterTransition = {
                     val initialRoute = initialState.destination.route
@@ -341,9 +342,9 @@ fun AppNavigation(
                     }
                     slideIntoContainer(
                         towards = towards,
-                        animationSpec = tween(240, easing = FastOutSlowInEasing),
+                        animationSpec = NosvedMotion.emphasizedEnterSpec(NosvedMotion.DURATION_MEDIUM_3),
                         initialOffset = { it / 6 }
-                    ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
+                    ) + fadeIn(animationSpec = NosvedMotion.standardEnterSpec(NosvedMotion.DURATION_MEDIUM_1))
                 },
                 popExitTransition = {
                     val initialRoute = initialState.destination.route
@@ -361,9 +362,9 @@ fun AppNavigation(
                     }
                     slideOutOfContainer(
                         towards = towards,
-                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        animationSpec = NosvedMotion.emphasizedExitSpec(NosvedMotion.DURATION_SHORT_4),
                         targetOffset = { it / 6 }
-                    ) + fadeOut(animationSpec = tween(180, easing = LinearEasing))
+                    ) + fadeOut(animationSpec = NosvedMotion.standardExitSpec(NosvedMotion.DURATION_SHORT_3))
                 }
             ) {
         composable("network_history") {

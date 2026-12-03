@@ -154,24 +154,24 @@ fun PlayerSettingsSideSheet(
         val enterAnim = if (isLandscape) {
             slideInHorizontally(
                 initialOffsetX = { it },
-                animationSpec = tween(300, easing = LinearOutSlowInEasing)
+                animationSpec = NosvedMotion.emphasizedEnterSpec(NosvedMotion.DURATION_MEDIUM_3)
             )
         } else {
             slideInVertically(
                 initialOffsetY = { it },
-                animationSpec = tween(300, easing = LinearOutSlowInEasing)
+                animationSpec = NosvedMotion.emphasizedEnterSpec(NosvedMotion.DURATION_MEDIUM_3)
             )
         }
 
         val exitAnim = if (isLandscape) {
             slideOutHorizontally(
                 targetOffsetX = { it },
-                animationSpec = tween(300, easing = FastOutLinearInEasing)
+                animationSpec = NosvedMotion.emphasizedExitSpec(NosvedMotion.DURATION_SHORT_4)
             )
         } else {
             slideOutVertically(
                 targetOffsetY = { it },
-                animationSpec = tween(300, easing = FastOutLinearInEasing)
+                animationSpec = NosvedMotion.emphasizedExitSpec(NosvedMotion.DURATION_SHORT_4)
             )
         }
 
