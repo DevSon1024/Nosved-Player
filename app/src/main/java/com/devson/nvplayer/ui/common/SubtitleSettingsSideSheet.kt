@@ -2,6 +2,7 @@ package com.devson.nvplayer.ui.common
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import com.devson.nvplayer.ui.common.components.NosvedSwitch
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -1008,7 +1009,7 @@ private fun ToggleCardRow(
                 }
             }
 
-            Switch(
+            NosvedSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 colors = SwitchDefaults.colors(

@@ -2,6 +2,7 @@ package com.devson.nvplayer.ui.screen.settings
 
 import android.content.Intent
 import android.net.Uri
+import com.devson.nvplayer.ui.common.components.NosvedSwitch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -226,7 +227,7 @@ fun GestureSettingsScreen(
                                     Text("Tap and hold screen to temporarily accelerate video", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-                            Switch(checked = playbackSettings.longPressEnabled, onCheckedChange = { settingsViewModel.updateLongPressEnabled(it) })
+                            NosvedSwitch(checked = playbackSettings.longPressEnabled, onCheckedChange = { settingsViewModel.updateLongPressEnabled(it) })
                         }
                         if (playbackSettings.longPressEnabled) {
                             HorizontalDivider(
@@ -656,7 +657,7 @@ private fun GestureToggleCardWithSlider(
                         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Switch(checked = checked, onCheckedChange = onCheckedChange)
+                NosvedSwitch(checked = checked, onCheckedChange = onCheckedChange)
             }
             if (checked) {
                 HorizontalDivider(
@@ -772,7 +773,7 @@ private fun SettingToggleCard(
                     )
                 }
             }
-            Switch(
+            NosvedSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled

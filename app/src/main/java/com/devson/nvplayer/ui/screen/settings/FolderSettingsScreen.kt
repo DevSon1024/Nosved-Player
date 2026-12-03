@@ -2,6 +2,7 @@ package com.devson.nvplayer.ui.screen.settings
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import com.devson.nvplayer.ui.common.components.NosvedSwitch
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -181,7 +182,7 @@ fun FolderScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(
+                    NosvedSwitch(
                         checked = viewSettings.showHiddenFolders,
                         onCheckedChange = { isChecked ->
                             if (isChecked) {

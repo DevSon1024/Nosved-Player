@@ -2,6 +2,7 @@ package com.devson.nvplayer.ui.common.sheets
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import com.devson.nvplayer.ui.common.components.NosvedSwitch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -397,7 +398,7 @@ fun AudioSettingsSideSheet(
 
                                     Spacer(modifier = Modifier.width(8.dp))
 
-                                    Switch(
+                                    NosvedSwitch(
                                         checked = audioBoosterEnabled,
                                         onCheckedChange = onToggleAudioBooster,
                                         colors = SwitchDefaults.colors(

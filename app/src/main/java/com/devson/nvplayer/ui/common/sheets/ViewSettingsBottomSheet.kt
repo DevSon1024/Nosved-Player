@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.devson.nvplayer.domain.model.LayoutMode
 import com.devson.nvplayer.domain.model.SortDirection
+import com.devson.nvplayer.ui.common.components.NosvedSwitch
 import com.devson.nvplayer.domain.model.ViewMode
 import com.devson.nvplayer.domain.model.ViewSettings
 import com.devson.nvplayer.ui.common.RotarySortWheelDialog
@@ -479,7 +480,7 @@ fun AdvancedToggleRow(
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        NosvedSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

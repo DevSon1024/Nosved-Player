@@ -2,6 +2,7 @@ package com.devson.nvplayer.ui.screen.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import com.devson.nvplayer.ui.common.components.NosvedSwitch
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -365,7 +366,7 @@ private fun SettingToggleCard(
                     )
                 }
             }
-            Switch(
+            NosvedSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled

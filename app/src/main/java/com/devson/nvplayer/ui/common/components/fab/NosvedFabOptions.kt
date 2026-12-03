@@ -2,8 +2,6 @@ package com.devson.nvplayer.ui.common.components.fab
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -13,6 +11,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +63,8 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Precision
 import coil3.video.videoFrameMillis
+import com.devson.nvplayer.ui.theme.NosvedMotion
+import com.devson.nvplayer.ui.theme.pressSpringScale
 import com.devson.nvplayer.util.formatDuration
 
 private val OptionPillShape = RoundedCornerShape(18.dp)
@@ -94,8 +95,8 @@ internal fun NosvedFabOptionsMenu(
 
     AnimatedVisibility(
         visible = expanded,
-        enter = fadeIn(animationSpec = tween(durationMillis = 120)),
-        exit = fadeOut(animationSpec = tween(durationMillis = 110)),
+        enter = fadeIn(animationSpec = NosvedMotion.slowEffectsSpec()),
+        exit = fadeOut(animationSpec = NosvedMotion.fastEffectsSpec()),
         modifier = modifier
             .padding(bottom = NosvedFabDefaults.FabSize + NosvedFabDefaults.ExpandedMenuBottomSpacing)
             .widthIn(max = maxMenuWidth)
@@ -107,7 +108,7 @@ internal fun NosvedFabOptionsMenu(
                 verticalAlignment = Alignment.Bottom
             ) {
                 NetworkStreamOptionItem(
-                    delayMillis = 40,
+                    stiffness = NosvedMotion.FAB_MENU_SECONDARY_STIFFNESS,
                     onClick = {
                         onDismiss()
                         onNetworkStreamClick()
@@ -129,7 +130,7 @@ internal fun NosvedFabOptionsMenu(
                 verticalArrangement = Arrangement.spacedBy(NosvedFabDefaults.OptionSpacing)
             ) {
                 NetworkStreamOptionItem(
-                    delayMillis = if (hasValidPreview) 45 else 0,
+                    stiffness = if (hasValidPreview) NosvedMotion.FAB_MENU_SECONDARY_STIFFNESS else NosvedMotion.FAB_MENU_STIFFNESS,
                     onClick = {
                         onDismiss()
                         onNetworkStreamClick()
@@ -153,14 +154,14 @@ internal fun NosvedFabOptionsMenu(
 
 @Composable
 private fun AnimatedVisibilityScope.NetworkStreamOptionItem(
-    delayMillis: Int,
+    stiffness: Float,
     onClick: () -> Unit
 ) {
     NosvedFabOptionItem(
         label = "Network Stream",
         icon = Icons.Rounded.Language,
         onClick = onClick,
-        modifier = staggeredMenuItemModifier(delayMillis = delayMillis)
+        modifier = staggeredMenuItemModifier(stiffness = stiffness)
     )
 }
 
@@ -171,7 +172,7 @@ private fun AnimatedVisibilityScope.LastPlayedOptionContent(
     imageHeight: Dp,
     onClick: () -> Unit
 ) {
-    val itemModifier = staggeredMenuItemModifier(delayMillis = 0)
+    val itemModifier = staggeredMenuItemModifier(stiffness = NosvedMotion.FAB_MENU_STIFFNESS)
     if (enablePreview) {
         LastPlayedPreviewCard(
             previewData = previewData,
@@ -190,27 +191,27 @@ private fun AnimatedVisibilityScope.LastPlayedOptionContent(
 }
 
 @Composable
-private fun AnimatedVisibilityScope.staggeredMenuItemModifier(delayMillis: Int): Modifier {
+private fun AnimatedVisibilityScope.staggeredMenuItemModifier(stiffness: Float): Modifier {
     return Modifier.animateEnterExit(
         enter = fadeIn(
-            animationSpec = tween(durationMillis = 160, delayMillis = delayMillis, easing = FastOutSlowInEasing)
+            animationSpec = NosvedMotion.slowEffectsSpec()
         ) + slideInVertically(
-            initialOffsetY = { it / 4 },
-            animationSpec = tween(durationMillis = 180, delayMillis = delayMillis, easing = FastOutSlowInEasing)
+            initialOffsetY = { (it * 0.45f).toInt() },
+            animationSpec = NosvedMotion.fabMenuOffsetSpec(stiffness = stiffness)
         ) + scaleIn(
-            initialScale = 0.92f,
-            transformOrigin = TransformOrigin(0.95f, 1f),
-            animationSpec = tween(durationMillis = 180, delayMillis = delayMillis, easing = FastOutSlowInEasing)
+            initialScale = 0.84f,
+            transformOrigin = TransformOrigin(0.92f, 1f),
+            animationSpec = NosvedMotion.fabMenuSpatialSpec(stiffness = stiffness)
         ),
         exit = fadeOut(
-            animationSpec = tween(durationMillis = 100)
+            animationSpec = NosvedMotion.fastEffectsSpec()
         ) + slideOutVertically(
-            targetOffsetY = { it / 5 },
-            animationSpec = tween(durationMillis = 110)
+            targetOffsetY = { (it * 0.25f).toInt() },
+            animationSpec = NosvedMotion.fabMenuOffsetSpec(stiffness = NosvedMotion.TOGGLE_STIFFNESS)
         ) + scaleOut(
-            targetScale = 0.92f,
-            transformOrigin = TransformOrigin(0.95f, 1f),
-            animationSpec = tween(durationMillis = 110)
+            targetScale = 0.88f,
+            transformOrigin = TransformOrigin(0.92f, 1f),
+            animationSpec = NosvedMotion.fabMenuSpatialSpec(stiffness = NosvedMotion.TOGGLE_STIFFNESS)
         )
     )
 }
@@ -222,8 +223,10 @@ private fun NosvedFabOptionItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = OptionPillShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -234,6 +237,7 @@ private fun NosvedFabOptionItem(
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
         ),
         modifier = modifier
+            .pressSpringScale(interactionSource, pressedScale = 0.95f)
             .heightIn(min = 48.dp)
             .semantics {
                 role = Role.Button
@@ -305,11 +309,16 @@ private fun LastPlayedPreviewCard(
         if (durationMs > 0L) (lastPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
     }
 
+    val interactionSource = remember { MutableInteractionSource() }
     Card(
         modifier = modifier
+            .pressSpringScale(interactionSource, pressedScale = 0.96f)
             .width(NosvedFabDefaults.PreviewCardWidth)
             .clip(PreviewCardShape)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                onClick = onClick
+            )
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = "Resume $titleText, $playedFormatted played, $remainingFormatted remaining"

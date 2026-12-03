@@ -2,10 +2,7 @@ package com.devson.nvplayer.ui.common.components.fab
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.devson.nvplayer.ui.common.components.NosvedLogoMark
+import com.devson.nvplayer.ui.theme.NosvedMotion
 
 /**
  * Unified Material 3 Expressive Floating Action Button with asymmetric polygon morphing,
@@ -71,20 +69,14 @@ fun NosvedExpressiveFab(
     val hasValidMedia = previewData != null && previewData.hasValidMedia
 
     val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.94f else 1.0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
+        targetValue = if (isPressed) 0.92f else 1.0f,
+        animationSpec = NosvedMotion.pressScaleSpec(),
         label = "nosvedFabPressScale"
     )
 
     val morphProgress by animateFloatAsState(
         targetValue = if (state.isExpanded) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = 0.68f,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = NosvedMotion.fabMorphSpatialSpec(),
         label = "nosvedFabMorph"
     )
 
@@ -94,7 +86,7 @@ fun NosvedExpressiveFab(
         } else {
             MaterialTheme.colorScheme.primary
         },
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = NosvedMotion.defaultEffectsSpec(),
         label = "nosvedFabContainerColor"
     )
 
@@ -104,7 +96,7 @@ fun NosvedExpressiveFab(
         } else {
             MaterialTheme.colorScheme.onPrimary
         },
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = NosvedMotion.defaultEffectsSpec(),
         label = "nosvedFabContentColor"
     )
 
