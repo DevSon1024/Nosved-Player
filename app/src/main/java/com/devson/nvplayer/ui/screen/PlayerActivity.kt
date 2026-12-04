@@ -136,6 +136,7 @@ class PlayerActivity : FragmentActivity() {
     }
 
     private val _isInPipMode = mutableStateOf(false)
+    private var isExternalLaunch = false
 
     private val settingsViewModel by lazy {
         ViewModelProvider(this)[SettingsViewModel::class.java]
@@ -299,7 +300,11 @@ class PlayerActivity : FragmentActivity() {
                         onCycleAudio = { playerViewModel.cycleAudio() },
                         onBackClick = {
                             playerViewModel.savePlaybackProgress()
-                            finish()
+                            if (isExternalLaunch) {
+                                finishAndRemoveTask()
+                            } else {
+                                finish()
+                            }
                         },
                         onSurfaceReady = { playerViewModel.loadVideoIfNeeded() },
                         onSaveBrightness = { playerViewModel.saveBrightness(it) },
@@ -341,6 +346,7 @@ class PlayerActivity : FragmentActivity() {
         val explicitUriString = intent.getStringExtra(PlaybackLaunchStore.EXTRA_VIDEO_URI)
 
         if (!explicitUriString.isNullOrBlank()) {
+            isExternalLaunch = false
             val uri = Uri.parse(explicitUriString)
             val startPosMs = intent.getLongExtra(PlaybackLaunchStore.EXTRA_START_POSITION_MS, 0L)
             val initialWidth = intent.getIntExtra(PlaybackLaunchStore.EXTRA_INITIAL_WIDTH, 0)
@@ -369,6 +375,7 @@ class PlayerActivity : FragmentActivity() {
         // External ACTION_VIEW / ACTION_SEND launch
         val externalUri = extractExternalUri(intent)
         if (externalUri != null) {
+            isExternalLaunch = true
             val dummyVideo = Video(
                 uri = externalUri.toString(),
                 title = getFileNameFromUri(this, externalUri),
@@ -395,12 +402,15 @@ class PlayerActivity : FragmentActivity() {
         val activeEngine = MPVPlayerEngine.activeInstance
         if (activeEngine != null && MPVPlayerEngine.isInitialized) {
             activeEngine.setVideoTrackEnabled(true)
+        } else if (!isNewIntent && (intent.action == Intent.ACTION_VIEW || intent.action == Intent.ACTION_SEND)) {
+            finishAndRemoveTask()
         }
     }
 
     private fun extractExternalUri(intent: Intent): Uri? {
         if (intent.getBooleanExtra("DEEP_LINK_CONSUMED", false)) return null
         val action = intent.action ?: return null
+        val type = intent.type
         var uri: Uri? = null
 
         if (Intent.ACTION_VIEW == action) {
@@ -420,6 +430,33 @@ class PlayerActivity : FragmentActivity() {
                 } else {
                     uri = candidateUri
                 }
+            }
+        } else if (Intent.ACTION_SEND == action) {
+            if (type == "text/plain") {
+                val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
+                if (!sharedText.isNullOrBlank()) {
+                    if (StreamUrlValidator.isValidStreamingUrl(sharedText)) {
+                        uri = Uri.parse(sharedText)
+                    } else {
+                        Toast.makeText(
+                            this,
+                            "Unsupported stream URL. Only HLS (.m3u8), DASH (.mpd), and direct video files are supported.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            } else if (type?.startsWith("video/") == true ||
+                type?.contains("matroska", ignoreCase = true) == true ||
+                type == "application/octet-stream" ||
+                intent.hasExtra(Intent.EXTRA_STREAM)
+            ) {
+                val streamUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+                }
+                uri = streamUri ?: intent.data ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
             }
         }
 
