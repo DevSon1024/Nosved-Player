@@ -3,6 +3,7 @@ package com.devson.nvplayer.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -24,6 +25,7 @@ val NosvedShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp)
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NosvedPlayerTheme(
     forceDark: Boolean? = null,
@@ -79,10 +81,11 @@ fun NosvedPlayerTheme(
     }
 
     MaterialTheme(
-        colorScheme = colorScheme,
-        typography  = Typography,
-        shapes      = NosvedShapes,
-        content     = content
+        colorScheme  = colorScheme,
+        motionScheme = NosvedMotionScheme,
+        typography   = Typography,
+        shapes       = NosvedShapes,
+        content      = content
     )
 }
 

@@ -2,6 +2,7 @@ package com.devson.nvplayer.ui.screen.settings
 
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
+import com.devson.nvplayer.ui.common.components.NosvedSwitch
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -889,7 +890,7 @@ private fun SettingToggleCard(
                     )
                 }
             }
-            Switch(
+            NosvedSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled

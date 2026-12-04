@@ -1233,6 +1233,7 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
         checkAndUpdateFilterState()
     }
 
+    @Suppress("DEPRECATION")
     override fun trimMemory(level: Int) {
         if (!isInitialized) return
         Log.w("MPVPlayerEngine", "trimMemory called with level: $level")

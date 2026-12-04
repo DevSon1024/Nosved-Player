@@ -1,8 +1,11 @@
 package com.devson.nvplayer.ui.common.sheets
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -24,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.devson.nvplayer.ui.theme.NosvedMotion
 import kotlinx.coroutines.launch
 
 val LocalBottomSheetDismiss = compositionLocalOf<() -> Unit> { {} }
@@ -85,7 +89,15 @@ fun SmoothModalBottomSheet(
         properties = properties
     ) {
         CompositionLocalProvider(LocalBottomSheetDismiss provides dismissWithAnimation) {
-            content(dismissWithAnimation)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(
+                        animationSpec = NosvedMotion.emphasizedInScreenSpec(NosvedMotion.DURATION_MEDIUM_2)
+                    )
+            ) {
+                content(dismissWithAnimation)
+            }
         }
     }
 }

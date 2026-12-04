@@ -2,6 +2,8 @@ package com.devson.nvplayer.ui.common.sheets
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import com.devson.nvplayer.ui.common.components.NosvedSwitch
+import com.devson.nvplayer.ui.theme.NosvedMotion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -74,8 +76,8 @@ fun AudioSettingsSideSheet(
         // Scrim
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(animationSpec = tween(durationMillis = 250)),
-            exit = fadeOut(animationSpec = tween(durationMillis = 250)),
+            enter = fadeIn(animationSpec = NosvedMotion.standardEnterSpec(NosvedMotion.DURATION_MEDIUM_1)),
+            exit = fadeOut(animationSpec = NosvedMotion.standardExitSpec(NosvedMotion.DURATION_SHORT_4)),
             modifier = Modifier.fillMaxSize()
         ) {
             Box(
@@ -95,11 +97,11 @@ fun AudioSettingsSideSheet(
             visible = visible,
             enter = slideInHorizontally(
                 initialOffsetX = { it },
-                animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
+                animationSpec = NosvedMotion.emphasizedEnterSpec(NosvedMotion.DURATION_MEDIUM_3)
             ),
             exit = slideOutHorizontally(
                 targetOffsetX = { it },
-                animationSpec = tween(durationMillis = 300, easing = FastOutLinearInEasing)
+                animationSpec = NosvedMotion.emphasizedExitSpec(NosvedMotion.DURATION_SHORT_4)
             ),
             modifier = Modifier
                 .fillMaxHeight()
@@ -397,7 +399,7 @@ fun AudioSettingsSideSheet(
 
                                     Spacer(modifier = Modifier.width(8.dp))
 
-                                    Switch(
+                                    NosvedSwitch(
                                         checked = audioBoosterEnabled,
                                         onCheckedChange = onToggleAudioBooster,
                                         colors = SwitchDefaults.colors(

@@ -55,7 +55,17 @@
                 <action android:name="com.devson.nvplayer.action.SHORTCUT_NETWORK_STREAM" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-
+        </activity>
+        <activity
+            android:name=".ui.screen.PlayerActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.devson.nvplayer.player"
+            android:screenOrientation="sensorLandscape"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden"
+            android:theme="@style/Theme.nvplayer">
             <!-- Video Suggestion & Open with... / Share sheet support -->
             <intent-filter android:label="@string/app_name">
                 <action android:name="android.intent.action.SEND" />
@@ -63,16 +73,6 @@
                 <data android:mimeType="video/*" />
                 <data android:mimeType="application/x-matroska" />
             </intent-filter>
-        </activity>
-        <activity
-            android:name=".ui.screen.PlayerActivity"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:screenOrientation="sensorLandscape"
-            android:supportsPictureInPicture="true"
-            android:resizeableActivity="true"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden"
-            android:theme="@style/Theme.nvplayer">
             <intent-filter android:label="@string/app_name">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -150,7 +150,7 @@
         </activity>
         <activity-alias
             android:name=".NvStreamAlias"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".ui.screen.PlayerActivity"
             android:label="Nosved Stream"
             android:exported="true">
             <intent-filter>

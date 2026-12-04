@@ -2,6 +2,8 @@ package com.devson.nvplayer.ui.common.sheets
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import com.devson.nvplayer.ui.common.components.NosvedSwitch
+import com.devson.nvplayer.ui.theme.NosvedMotion
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -152,24 +154,24 @@ fun PlayerSettingsSideSheet(
         val enterAnim = if (isLandscape) {
             slideInHorizontally(
                 initialOffsetX = { it },
-                animationSpec = tween(300, easing = LinearOutSlowInEasing)
+                animationSpec = NosvedMotion.emphasizedEnterSpec(NosvedMotion.DURATION_MEDIUM_3)
             )
         } else {
             slideInVertically(
                 initialOffsetY = { it },
-                animationSpec = tween(300, easing = LinearOutSlowInEasing)
+                animationSpec = NosvedMotion.emphasizedEnterSpec(NosvedMotion.DURATION_MEDIUM_3)
             )
         }
 
         val exitAnim = if (isLandscape) {
             slideOutHorizontally(
                 targetOffsetX = { it },
-                animationSpec = tween(300, easing = FastOutLinearInEasing)
+                animationSpec = NosvedMotion.emphasizedExitSpec(NosvedMotion.DURATION_SHORT_4)
             )
         } else {
             slideOutVertically(
                 targetOffsetY = { it },
-                animationSpec = tween(300, easing = FastOutLinearInEasing)
+                animationSpec = NosvedMotion.emphasizedExitSpec(NosvedMotion.DURATION_SHORT_4)
             )
         }
 
@@ -207,7 +209,7 @@ fun PlayerSettingsSideSheet(
                         .fillMaxWidth()
                         .wrapContentHeight()
                         .heightIn(max = (configuration.screenHeightDp * 0.9f).dp)
-                        .animateContentSize(animationSpec = tween(300, easing = FastOutSlowInEasing))
+                        .animateContentSize(animationSpec = NosvedMotion.expandableContentSpec())
                         .border(
                             width = 1.dp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
@@ -1520,7 +1522,7 @@ private fun SheetToggleRow(
             )
         }
 
-        Switch(
+        NosvedSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             modifier = Modifier.minimumInteractiveComponentSize(),
