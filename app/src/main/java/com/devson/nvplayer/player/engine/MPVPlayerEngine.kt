@@ -77,6 +77,7 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
     private var showPerformanceOverlayFromConf: Boolean = false
     private var loadStartTimeMs: Long = 0L
     private var currentLoadingUri: String = ""
+    private val loadedExternalSubPaths = mutableSetOf<String>()
 
 
     private val _isPlaying = MutableStateFlow(false)
@@ -183,6 +184,7 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
 
     // Tracks update debouncing
     private var lastTracksUpdateTimeMs = 0L
+    private var isSubtitleHiddenByUser = false
 
     // EOF tracking to avoid JNI getPropertyBoolean on pause
     private var isEofReached = false
@@ -227,8 +229,10 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
             // Subtitle rendering options: render natively on MPV surface and disable secondary-sid mirroring
             MPVLib.setOptionString("sub-visibility", "yes")
             MPVLib.setOptionString("secondary-sid", "no")
-            MPVLib.setOptionString("sub-auto", "fuzzy")
-            MPVLib.setOptionString("sub-fonts-dir", "/system/fonts")
+            // Subtitle auto-loading is handled per-video in PlayerViewModel to prevent cross-video leakage
+            MPVLib.setOptionString("sub-auto", "no")
+            val mpvFontsDir = File(context.filesDir, "mpv_fonts").apply { mkdirs() }
+            MPVLib.setOptionString("sub-fonts-dir", mpvFontsDir.absolutePath)
             MPVLib.setOptionString("sub-ass-override", "scale")
 
             // Keep native player responsive and smooth
@@ -483,6 +487,10 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
         _frameDropCount.value = 0L
         _decoderFrameDropCount.value = 0L
         _isFirstFrameRendered.value = false
+        _subtitleTracks.value = emptyList()
+        _audioTracks.value = emptyList()
+        loadedExternalSubPaths.clear()
+        isSubtitleHiddenByUser = false
 
         cachedGamma = null
         cachedColormatrix = null
@@ -635,11 +643,15 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
         try {
             MPVLib.setPropertyString("secondary-sid", "no")
             if (id == -1) {
-                MPVLib.setPropertyString("sid", "no")
+                isSubtitleHiddenByUser = true
                 MPVLib.setPropertyString("sub-visibility", "no")
                 _currentSubtitleText.value = ""
             } else {
-                MPVLib.setPropertyInt("sid", id)
+                isSubtitleHiddenByUser = false
+                val currentSid = MPVLib.getPropertyInt("sid") ?: -1
+                if (currentSid != id) {
+                    MPVLib.setPropertyInt("sid", id)
+                }
                 MPVLib.setPropertyString("sub-visibility", "yes")
             }
             updateTracks()
@@ -653,7 +665,20 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
         Log.d("MPVPlayerEngine", "Adding external subtitle: $path, select: $select")
         try {
             val file = java.io.File(path)
+            val normalizedPath = file.absolutePath
             val title = file.name.substringBeforeLast('.')
+            val existing = _subtitleTracks.value.firstOrNull {
+                it.isExternal && (it.name.equals(title, ignoreCase = true) ||
+                    it.name.substringBeforeLast(" (").equals(title, ignoreCase = true))
+            }
+            if (loadedExternalSubPaths.contains(normalizedPath) || existing != null) {
+                Log.d("MPVPlayerEngine", "Skipping duplicate external subtitle: $normalizedPath")
+                if (select && existing != null) {
+                    selectSubtitleTrack(existing.id)
+                }
+                return
+            }
+            loadedExternalSubPaths.add(normalizedPath)
             val flag = if (select) "select" else "auto"
             MPVLib.setPropertyString("secondary-sid", "no")
             MPVLib.command("sub-add", path, flag, title)
@@ -772,6 +797,11 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
         }
     }
 
+    override fun setSubtitleVerticalOffset(offset: Float) {
+        val pos = (100 - (offset * 100).toInt()).coerceIn(0, 120)
+        safeSetPropertyInt("sub-pos", pos)
+    }
+
     override fun applySubtitleSettings(settings: com.devson.nvplayer.data.repository.PlaybackSettings) {
         Log.d("MPVPlayerEngine", "Applying subtitle settings to native MPV engine: $settings")
         try {
@@ -782,8 +812,8 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
             // Subtitle delay
             safeSetPropertyDouble("sub-delay", settings.subtitleDelayMs / 1000.0)
 
-            // Subtitle vertical position (0.0 = bottom (100%), 0.85 = top (15%))
-            val pos = (100 - (settings.subtitleVerticalOffset * 100).toInt()).coerceIn(0, 100)
+            // Subtitle vertical position (-0.20 = lower 120%, 0.0 = bottom 100%, 0.85 = top 15%)
+            val pos = (100 - (settings.subtitleVerticalOffset * 100).toInt()).coerceIn(0, 120)
             safeSetPropertyInt("sub-pos", pos)
 
             // Subtitle font family
@@ -932,7 +962,8 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
                 val id = MPVLib.getPropertyInt("track-list/$i/id") ?: -1
                 val title = MPVLib.getPropertyString("track-list/$i/title") ?: ""
                 val lang = MPVLib.getPropertyString("track-list/$i/lang") ?: ""
-                val selected = MPVLib.getPropertyBoolean("track-list/$i/selected") ?: false
+                val rawSelected = MPVLib.getPropertyBoolean("track-list/$i/selected") ?: false
+                val selected = if (type == "sub" && isSubtitleHiddenByUser) false else rawSelected
                 val external = MPVLib.getPropertyBoolean("track-list/$i/external") ?: false
                 val codec = MPVLib.getPropertyString("track-list/$i/codec") ?: ""
 
@@ -952,9 +983,9 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
                 }
             }
 
-            // Set "None" selected status if no other subtitle track is active
+            // Set "None" selected status if no other subtitle track is active or hidden by user
             val anySubSelected = subs.filter { it.id != -1 }.any { it.selected }
-            if (!anySubSelected && subs.isNotEmpty()) {
+            if ((isSubtitleHiddenByUser || !anySubSelected) && subs.isNotEmpty()) {
                 subs[0] = subs[0].copy(selected = true)
                 _currentSubtitleText.value = ""
             }
@@ -1091,7 +1122,7 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
     }
 
     private fun checkAndUpdateFilterState() {
-        val active = isSmartEnhanceActive || isAmbientShaderActive || isSoftwareSubActive
+        val active = isSmartEnhanceActive || isAmbientShaderActive
         if (areFiltersOrShadersActive != active) {
             areFiltersOrShadersActive = active
             applyEffectiveDecoder()
@@ -1937,35 +1968,59 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
     }
 
     private fun copyRequiredAssets(context: Context) {
-        if (assetsCopied) return
+        val mpvFontsDir = File(context.filesDir, "mpv_fonts").apply { mkdirs() }
         val subfontFile = File(context.filesDir, "subfont.ttf")
         val cacertFile = File(context.filesDir, "cacert.pem")
-        if (subfontFile.exists() && subfontFile.length() > 0L &&
-            cacertFile.exists() && cacertFile.length() > 0L) {
-            assetsCopied = true
-            return
-        }
+        if (!assetsCopied || !subfontFile.exists() || subfontFile.length() == 0L ||
+            !cacertFile.exists() || cacertFile.length() == 0L
+        ) {
+            try {
+                `is`.xyz.mpv.Utils.copyAssets(context)
+            } catch (e: Exception) {
+                Log.e("MPVPlayerEngine", "Utils.copyAssets failed, falling back to manual copy", e)
+            }
 
-        try {
-            `is`.xyz.mpv.Utils.copyAssets(context)
-        } catch (e: Exception) {
-            Log.e("MPVPlayerEngine", "Utils.copyAssets failed, falling back to manual copy", e)
-        }
-
-        listOf(subfontFile to "subfont.ttf", cacertFile to "cacert.pem").forEach { (destFile, fileName) ->
-            if (!destFile.exists() || destFile.length() == 0L) {
-                try {
-                    context.assets.open(fileName).use { input ->
-                        FileOutputStream(destFile).use { output ->
-                            input.copyTo(output)
+            listOf(subfontFile to "subfont.ttf", cacertFile to "cacert.pem").forEach { (destFile, fileName) ->
+                if (!destFile.exists() || destFile.length() == 0L) {
+                    try {
+                        context.assets.open(fileName).use { input ->
+                            FileOutputStream(destFile).use { output ->
+                                input.copyTo(output)
+                            }
                         }
+                        Log.d("MPVPlayerEngine", "Copied asset $fileName to ${destFile.absolutePath}")
+                    } catch (e: Exception) {
+                        Log.e("MPVPlayerEngine", "Failed to copy asset: $fileName", e)
                     }
-                    Log.d("MPVPlayerEngine", "Copied asset $fileName to ${destFile.absolutePath}")
-                } catch (e: Exception) {
-                    Log.e("MPVPlayerEngine", "Failed to copy asset: $fileName", e)
                 }
             }
         }
+
+        // Seed minimal font directory for libass so it does not scan 200+ fonts in /system/fonts
+        val neededFonts = listOf(
+            "Roboto-Regular.ttf",
+            "Roboto-Bold.ttf",
+            "NotoSerif-Regular.ttf",
+            "DroidSansMono.ttf"
+        )
+        for (fontName in neededFonts) {
+            val dest = File(mpvFontsDir, fontName)
+            if (!dest.exists()) {
+                val src = File("/system/fonts", fontName)
+                if (src.exists() && src.canRead()) {
+                    try {
+                        src.copyTo(dest, overwrite = false)
+                    } catch (_: Exception) {}
+                }
+            }
+        }
+        val fallbackFontDest = File(mpvFontsDir, "subfont.ttf")
+        if (!fallbackFontDest.exists() && subfontFile.exists()) {
+            try {
+                subfontFile.copyTo(fallbackFontDest, overwrite = false)
+            } catch (_: Exception) {}
+        }
+
         assetsCopied = true
     }
 

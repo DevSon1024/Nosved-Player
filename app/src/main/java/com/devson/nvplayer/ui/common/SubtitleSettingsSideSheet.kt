@@ -906,7 +906,7 @@ private fun SyncTab(
                         contentDescription = "Lower subtitles",
                         onStep = {
                             val newOffset = (playbackSettings.subtitleVerticalOffset - 0.05f)
-                                .coerceAtLeast(0f)
+                                .coerceAtLeast(-0.20f)
                                 .roundToTwoDecimals()
                             onUpdateSubtitleVerticalOffset(newOffset)
                         }
@@ -915,7 +915,7 @@ private fun SyncTab(
                     Slider(
                         value = playbackSettings.subtitleVerticalOffset,
                         onValueChange = { onUpdateSubtitleVerticalOffset(it.roundToTwoDecimals()) },
-                        valueRange = 0f..0.85f,
+                        valueRange = -0.20f..0.85f,
                         modifier = Modifier.weight(1f)
                     )
 

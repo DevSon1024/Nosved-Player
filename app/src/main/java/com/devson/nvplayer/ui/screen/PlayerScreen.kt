@@ -373,7 +373,10 @@ fun PlayerScreen(
     // Reuse known title from currentVideo/queue to avoid Main-thread ContentResolver queries during composition
     val videoTitle: String = remember(currentVideo?.title, effectiveUri, effectiveMediaTitle) {
         val knownTitle = currentVideo?.title
-        if (!knownTitle.isNullOrBlank() && !knownTitle.all { it.isDigit() }) {
+        if (!knownTitle.isNullOrBlank() &&
+            !knownTitle.all { it.isDigit() } &&
+            !knownTitle.equals("Unknown Video", ignoreCase = true)
+        ) {
             val dot = knownTitle.lastIndexOf('.')
             return@remember if (dot > 0) knownTitle.substring(0, dot) else knownTitle
         }
@@ -788,7 +791,13 @@ fun PlayerScreen(
                             onSetAudioBoostVolume = onSetAudioBoostVolume,
                             isDynamicSpeedActive = effectiveIsDynamicSpeedActive,
                             onSetDynamicSpeedActive = onSetDynamicSpeedActive,
-                            onSaveTapAndHoldSpeed = settingsActions.onUpdateTapAndHoldSpeed
+                            onSaveTapAndHoldSpeed = settingsActions.onUpdateTapAndHoldSpeed,
+                            hasActiveSubtitle = effectiveSubtitleTracks.any { it.selected && it.id != -1 },
+                            onSubtitleVerticalOffsetChange = { offset ->
+                                activeViewModel?.setSubtitleVerticalOffsetLive(offset)
+                                    ?: subtitleActions.onUpdateSubtitleVerticalOffset(offset)
+                            },
+                            onSubtitleVerticalOffsetCommit = subtitleActions.onUpdateSubtitleVerticalOffset
                         )
                     }
                 }

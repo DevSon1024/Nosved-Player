@@ -80,6 +80,9 @@ fun GestureOverlay(
     onSetDynamicSpeedActive: (Boolean) -> Unit = {},
     onSaveTapAndHoldSpeed: (Float) -> Unit = {},
     currentPositionProvider: (() -> Long)? = null,
+    hasActiveSubtitle: Boolean = false,
+    onSubtitleVerticalOffsetChange: ((Float) -> Unit)? = null,
+    onSubtitleVerticalOffsetCommit: ((Float) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -101,6 +104,9 @@ fun GestureOverlay(
     val audioBoosterEnabledState = rememberUpdatedState(audioBoosterEnabled)
     val audioBoostVolumeState = rememberUpdatedState(audioBoostVolume)
     val onSetAudioBoostVolumeState = rememberUpdatedState(onSetAudioBoostVolume)
+    val hasActiveSubtitleState = rememberUpdatedState(hasActiveSubtitle)
+    val onSubtitleVerticalOffsetChangeState = rememberUpdatedState(onSubtitleVerticalOffsetChange)
+    val onSubtitleVerticalOffsetCommitState = rememberUpdatedState(onSubtitleVerticalOffsetCommit)
 
     val density = LocalDensity.current
     var showSeekIndicator by remember { mutableStateOf(false) }
@@ -125,6 +131,8 @@ fun GestureOverlay(
     var isFastPlayActive by remember { mutableStateOf(false) }
     var showVolumeIndicator by remember { mutableStateOf(false) }
     var showBrightnessIndicator by remember { mutableStateOf(false) }
+    var showSubtitleHeightIndicator by remember { mutableStateOf(false) }
+    var currentSubtitleHeightPercent by remember { mutableIntStateOf(0) }
     var showMultiFingerToast by remember { mutableStateOf<String?>(null) }
     var currentVolumePercent by remember { mutableStateOf(0) }
     var currentBrightnessPercent by remember { mutableStateOf(0) }
@@ -148,6 +156,7 @@ fun GestureOverlay(
     var tapJob by remember { mutableStateOf<Job?>(null) }
     var volumeHideJob by remember { mutableStateOf<Job?>(null) }
     var brightnessHideJob by remember { mutableStateOf<Job?>(null) }
+    var subtitleHeightHideJob by remember { mutableStateOf<Job?>(null) }
 
     fun getSystemBrightness(): Float {
         return try {
@@ -297,6 +306,8 @@ fun GestureOverlay(
                             latestPointerX = startPosition.x
                             dragStarted = false
                             var isSeekDrag = false
+                            var isSubtitleDrag = false
+                            var currentSubtitleOffset = playbackSettingsState.value.subtitleVerticalOffset
                             var seekStartPos = 0L
                             isLeftHalfDrag = startPosition.x < size.width / 2f
 
@@ -364,7 +375,19 @@ fun GestureOverlay(
                                             longPressJob?.cancel()
                                             dragStarted = true
 
-                                            if (isLeftHalfDrag && settings.brightnessGestureEnabled) {
+                                            val inSubtitleZone = startPosition.y >= size.height * 0.62f &&
+                                                startPosition.x in (size.width * 0.12f)..(size.width * 0.88f)
+                                            if (inSubtitleZone &&
+                                                settings.subtitleGesturesEnabled &&
+                                                hasActiveSubtitleState.value &&
+                                                onSubtitleVerticalOffsetChangeState.value != null
+                                            ) {
+                                                isSubtitleDrag = true
+                                                currentSubtitleOffset = settings.subtitleVerticalOffset
+                                                currentSubtitleHeightPercent = kotlin.math.round(currentSubtitleOffset * 100f).toInt()
+                                                showSubtitleHeightIndicator = true
+                                                subtitleHeightHideJob?.cancel()
+                                            } else if (isLeftHalfDrag && settings.brightnessGestureEnabled) {
                                                 val lp = activity?.window?.attributes
                                                 currentBrightnessFloat = if (lp != null && lp.screenBrightness >= 0f) {
                                                     lp.screenBrightness
@@ -412,6 +435,13 @@ fun GestureOverlay(
 
                                             val screenHeight = size.height.toFloat().coerceAtLeast(1f)
                                             val settings = playbackSettingsState.value
+                                            if (isSubtitleDrag) {
+                                                val deltaOffset = -deltaY / (screenHeight * 0.65f)
+                                                currentSubtitleOffset = (currentSubtitleOffset + deltaOffset).coerceIn(-0.20f, 0.85f)
+                                                val rounded = kotlin.math.round(currentSubtitleOffset * 100f) / 100f
+                                                currentSubtitleHeightPercent = (rounded * 100f).toInt()
+                                                onSubtitleVerticalOffsetChangeState.value?.invoke(rounded)
+                                            } else {
                                             val sensitivity = if (isLeftHalfDrag) settings.brightnessSensitivity else settings.volumeSensitivity
                                             val deltaPercent = -deltaY / screenHeight * (0.5f + sensitivity * 1.5f)
 
@@ -440,6 +470,7 @@ fun GestureOverlay(
                                                 }
                                                 isMutedState = false
                                                 onShowMuteIcon(false)
+                                            }
                                             }
                                         }
                                         dragChange.consume()
@@ -489,6 +520,14 @@ fun GestureOverlay(
                                             isSeekDrag = false
                                             showSeekIndicator = false
                                             onSeekState.value(currentSeekPos, true)
+                                        } else if (isSubtitleDrag) {
+                                            isSubtitleDrag = false
+                                            val committed = kotlin.math.round(currentSubtitleOffset * 100f) / 100f
+                                            onSubtitleVerticalOffsetCommitState.value?.invoke(committed)
+                                            subtitleHeightHideJob = launch {
+                                                delay(1000L)
+                                                showSubtitleHeightIndicator = false
+                                            }
                                         } else if (isLeftHalfDrag) {
                                             if (playbackSettingsState.value.saveBrightnessLevel) {
                                                 onSaveBrightnessState.value(currentBrightnessFloat)
@@ -814,6 +853,39 @@ fun GestureOverlay(
                     contentDescription = "Mute Toggle",
                     tint = Color.White,
                     modifier = Modifier.size(40.dp)
+                )
+            }
+        }
+
+        // Subtitle Vertical Height Indicator
+        AnimatedVisibility(
+            visible = showSubtitleHeightIndicator,
+            enter = fadeIn(animationSpec = tween(120)) + scaleIn(initialScale = 0.9f, animationSpec = tween(150)),
+            exit = fadeOut(animationSpec = tween(120)) + scaleOut(targetScale = 0.9f, animationSpec = tween(150)),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 50.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.90f))
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), RoundedCornerShape(24.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.VerticalAlignBottom,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = "Subtitle Height $currentSubtitleHeightPercent%",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }

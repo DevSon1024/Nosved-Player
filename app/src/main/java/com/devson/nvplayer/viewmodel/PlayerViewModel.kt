@@ -634,6 +634,7 @@ class PlayerViewModel(
     private var isVideoLoaded = false
     private var isPositionRestored = false
     private var isExternalSubtitleLoaded = false
+    private val loadedExternalSubKeys = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     private fun updateNavigationStates() {
         val current = _currentUri.value
@@ -722,6 +723,7 @@ class PlayerViewModel(
         isVideoLoaded = false
         isPositionRestored = false
         isExternalSubtitleLoaded = false
+        loadedExternalSubKeys.clear()
         _isHwSupported.value = true
         hwdecEverActiveForCurrentVideo = false
         lastSeekActionTimeMs = 0L
@@ -903,6 +905,7 @@ class PlayerViewModel(
         isVideoLoaded = false
         isPositionRestored = false
         isExternalSubtitleLoaded = false
+        loadedExternalSubKeys.clear()
         _isHwSupported.value = true
         hwdecEverActiveForCurrentVideo = false
         lastSeekActionTimeMs = 0L
@@ -1169,6 +1172,23 @@ class PlayerViewModel(
     }
 
     fun importSubtitle(uri: Uri, select: Boolean = true) {
+        val targetVideoUri = _currentUri.value?.toString()
+        val subUriStr = uri.toString()
+        if (loadedExternalSubKeys.contains(subUriStr)) {
+            if (select) {
+                val hintName = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')
+                val existing = subtitleTracks.value.firstOrNull {
+                    it.isExternal && (hintName == null || it.name.contains(hintName, ignoreCase = true))
+                }
+                if (existing != null) {
+                    selectSubtitleTrack(existing.id)
+                } else {
+                    Toast.makeText(getApplication(), "Subtitle already imported", Toast.LENGTH_SHORT).show()
+                }
+            }
+            return
+        }
+
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 var subtitlePath: String? = null
@@ -1214,10 +1234,13 @@ class PlayerViewModel(
                         }
                         val cacheDir = File(getApplication<Application>().cacheDir, "imported_subtitles")
                         cacheDir.mkdirs()
-                        val cachedFile = File(cacheDir, "${System.currentTimeMillis()}_$fileName")
-                        getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
-                            cachedFile.outputStream().use { output ->
-                                input.copyTo(output)
+                        val safeName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                        val cachedFile = File(cacheDir, "${subUriStr.hashCode().toUInt()}_$safeName")
+                        if (!cachedFile.exists() || cachedFile.length() == 0L) {
+                            getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
+                                cachedFile.outputStream().use { output ->
+                                    input.copyTo(output)
+                                }
                             }
                         }
                         if (cachedFile.exists() && cachedFile.length() > 0) {
@@ -1234,17 +1257,55 @@ class PlayerViewModel(
                     return@launch
                 }
 
-                // Save to database
-                val videoUriStr = _currentUri.value?.toString()
-                if (videoUriStr != null) {
+                // Abort if the user switched to another video while resolving
+                val currentUriNow = _currentUri.value?.toString()
+                if (targetVideoUri != null && currentUriNow != targetVideoUri) {
+                    return@launch
+                }
+
+                val baseTitleKey = fileName.substringBeforeLast('.').lowercase()
+                val alreadyLoaded = loadedExternalSubKeys.contains(finalPath) ||
+                    loadedExternalSubKeys.contains(baseTitleKey) ||
+                    subtitleTracks.value.any {
+                        it.isExternal && (it.name.equals(baseTitleKey, ignoreCase = true) ||
+                            it.name.substringBeforeLast(" (").equals(baseTitleKey, ignoreCase = true))
+                    }
+                if (alreadyLoaded) {
+                    loadedExternalSubKeys.add(subUriStr)
+                    loadedExternalSubKeys.add(finalPath)
+                    loadedExternalSubKeys.add(baseTitleKey)
+                    if (select) {
+                        withContext(Dispatchers.Main) {
+                            val existing = subtitleTracks.value.firstOrNull {
+                                it.isExternal && (it.name.equals(baseTitleKey, ignoreCase = true) ||
+                                    it.name.substringBeforeLast(" (").equals(baseTitleKey, ignoreCase = true))
+                            }
+                            if (existing != null) {
+                                selectSubtitleTrack(existing.id)
+                            } else {
+                                Toast.makeText(getApplication(), "Subtitle already imported", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    return@launch
+                }
+
+                loadedExternalSubKeys.add(subUriStr)
+                loadedExternalSubKeys.add(finalPath)
+                loadedExternalSubKeys.add(baseTitleKey)
+
+                // Save to database scoped strictly to this video URI
+                if (targetVideoUri != null) {
                     val dao = AppDatabase.getDatabase(getApplication()).videoMetadataDao()
-                    dao.saveExternalSubtitle(videoUriStr, uri.toString())
+                    dao.saveExternalSubtitle(targetVideoUri, subUriStr)
                 }
 
                 withContext(Dispatchers.Main) {
-                    playerEngine.addExternalSubtitle(finalPath, select)
-                    if (select) {
-                        Toast.makeText(getApplication(), "Subtitle imported: $fileName", Toast.LENGTH_SHORT).show()
+                    if (_currentUri.value?.toString() == targetVideoUri) {
+                        playerEngine.addExternalSubtitle(finalPath, select)
+                        if (select) {
+                            Toast.makeText(getApplication(), "Subtitle imported: $fileName", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -1258,23 +1319,24 @@ class PlayerViewModel(
 
     private fun autoDetectAndLoadSubtitles() {
         val uri = _currentUri.value ?: return
+        val targetUriStr = uri.toString()
         isExternalSubtitleLoaded = true
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val loadedPaths = mutableSetOf<String>()
-
-                // 1. Load saved external subtitle from database if present
+                // 1. Load saved external subtitle from database for THIS video only
                 val dao = AppDatabase.getDatabase(getApplication()).videoMetadataDao()
-                val metadata = dao.getMetadataByUri(uri.toString())
+                val metadata = dao.getMetadataByUri(targetUriStr)
                 val savedSubUriStr = metadata?.externalSubtitleUri
                 if (!savedSubUriStr.isNullOrBlank()) {
-                    Log.d("PlayerViewModel", "Auto-loading saved subtitle: $savedSubUriStr")
+                    Log.d("PlayerViewModel", "Auto-loading saved subtitle for $targetUriStr: $savedSubUriStr")
                     withContext(Dispatchers.Main) {
-                        importSubtitle(Uri.parse(savedSubUriStr), select = false)
+                        if (_currentUri.value?.toString() == targetUriStr) {
+                            importSubtitle(Uri.parse(savedSubUriStr), select = false)
+                        }
                     }
                 }
 
-                // 2. Discover adjacent subtitle files from directory
+                // 2. Discover adjacent subtitle files strictly matching this video's filename
                 val videoPath = resolveVideoFilePath(uri)
                 if (!videoPath.isNullOrBlank()) {
                     val videoFile = File(videoPath)
@@ -1305,25 +1367,32 @@ class PlayerViewModel(
                             }
                         }
 
-                        // Filter matching subtitles for this video
+                        // Filter strictly to subtitles matching this video's base name
                         val matchingSubtitles = candidateFiles.filter { file ->
                             val subName = file.nameWithoutExtension.lowercase()
-                            subName.startsWith(videoBaseName) ||
-                            subName.contains(videoBaseName) ||
-                            candidateFiles.size <= 2
+                            subName == videoBaseName ||
+                                (videoBaseName.length >= 3 && (subName.startsWith(videoBaseName) || subName.contains(videoBaseName)))
                         }.sortedWith(
                             compareBy<File> {
-                                // Exact name match gets highest priority
                                 if (it.nameWithoutExtension.equals(videoFile.nameWithoutExtension, ignoreCase = true)) 0 else 1
                             }.thenBy { it.name.lowercase() }
                         )
 
                         for (subFile in matchingSubtitles) {
-                            if (subFile.canRead() && !loadedPaths.contains(subFile.absolutePath)) {
-                                loadedPaths.add(subFile.absolutePath)
-                                Log.d("PlayerViewModel", "Auto-discovered adjacent subtitle: ${subFile.absolutePath}")
+                            if (_currentUri.value?.toString() != targetUriStr) break
+                            val absPath = subFile.absolutePath
+                            val baseKey = subFile.nameWithoutExtension.lowercase()
+                            if (subFile.canRead() &&
+                                !loadedExternalSubKeys.contains(absPath) &&
+                                !loadedExternalSubKeys.contains(baseKey)
+                            ) {
+                                loadedExternalSubKeys.add(absPath)
+                                loadedExternalSubKeys.add(baseKey)
+                                Log.d("PlayerViewModel", "Auto-discovered adjacent subtitle: $absPath")
                                 withContext(Dispatchers.Main) {
-                                    playerEngine.addExternalSubtitle(subFile.absolutePath, select = false)
+                                    if (_currentUri.value?.toString() == targetUriStr) {
+                                        playerEngine.addExternalSubtitle(absPath, select = false)
+                                    }
                                 }
                             }
                         }
@@ -1498,6 +1567,10 @@ class PlayerViewModel(
 
     fun setSubtitleDelay(delayMs: Long) {
         playerEngine.setSubtitleDelay(delayMs)
+    }
+
+    fun setSubtitleVerticalOffsetLive(offset: Float) {
+        playerEngine.setSubtitleVerticalOffset(offset)
     }
 
     fun setSubtitleStyle(scale: Float, font: String, bold: Boolean) {

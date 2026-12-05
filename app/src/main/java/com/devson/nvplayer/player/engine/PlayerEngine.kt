@@ -68,6 +68,7 @@ interface PlayerEngine {
     fun setSubtitleDelay(delayMs: Long)
     fun setSubtitleStyle(scale: Float, font: String, bold: Boolean)
     fun applySubtitleSettings(settings: com.devson.nvplayer.data.repository.PlaybackSettings)
+    fun setSubtitleVerticalOffset(offset: Float)
     fun seekNextSubtitle()
     fun seekPrevSubtitle()
     fun addExternalSubtitle(path: String, select: Boolean = true)

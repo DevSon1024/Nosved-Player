@@ -58,9 +58,19 @@
         </activity>
         <activity
             android:name=".ui.screen.PlayerActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden"
+            android:theme="@style/Theme.nvplayer" />
+        <activity
+            android:name=".ui.screen.ExternalPlayerActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:taskAffinity="com.devson.nvplayer.player"
+            android:taskAffinity="com.devson.nvplayer.external"
+            android:excludeFromRecents="true"
             android:screenOrientation="sensorLandscape"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
@@ -150,7 +160,7 @@
         </activity>
         <activity-alias
             android:name=".NvStreamAlias"
-            android:targetActivity=".ui.screen.PlayerActivity"
+            android:targetActivity=".ui.screen.ExternalPlayerActivity"
             android:label="Nosved Stream"
             android:exported="true">
             <intent-filter>

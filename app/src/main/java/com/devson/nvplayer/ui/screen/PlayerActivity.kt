@@ -54,7 +54,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-class PlayerActivity : FragmentActivity() {
+open class PlayerActivity : FragmentActivity() {
 
     companion object {
         private const val TAG = "PlayerActivity"
@@ -743,19 +743,31 @@ class PlayerActivity : FragmentActivity() {
 
     private fun getFileNameFromUri(context: Context, uri: Uri): String {
         if (uri.scheme == "file") {
-            return java.io.File(uri.path ?: "").name
+            val name = java.io.File(uri.path ?: "").name
+            if (name.isNotBlank()) return name
         } else if (uri.scheme == "content") {
             try {
-                context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                     val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (nameIndex != -1 && cursor.moveToFirst()) {
-                        return cursor.getString(nameIndex)
+                        val displayName = cursor.getString(nameIndex)
+                        if (!displayName.isNullOrBlank() && !displayName.all { it.isDigit() }) {
+                            return displayName
+                        }
                     }
                 }
             } catch (_: Exception) {
             }
+            val resolvedPath = getPathFromUri(context, uri)
+            if (resolvedPath != uri.toString()) {
+                val fileName = java.io.File(resolvedPath).name
+                if (fileName.isNotBlank() && !fileName.all { it.isDigit() }) {
+                    return fileName
+                }
+            }
         }
-        return uri.lastPathSegment ?: "Unknown Video"
+        val segment = uri.lastPathSegment?.substringAfterLast('/')
+        return if (!segment.isNullOrBlank() && !segment.all { it.isDigit() }) segment else "Unknown Video"
     }
 
     private fun getPathFromUri(context: Context, uri: Uri): String {
