@@ -108,7 +108,7 @@ import com.devson.nvplayer.domain.model.LayoutMode
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
 import com.devson.nvplayer.util.PerfTracer
-import com.devson.nvplayer.viewmodel.PreFetchedVideoMetadata
+import com.devson.nvplayer.player.state.PreFetchedVideoMetadata
 
 @Composable
 fun PlayerScreen(

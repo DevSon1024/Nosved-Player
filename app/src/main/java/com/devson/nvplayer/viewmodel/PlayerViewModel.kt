@@ -52,14 +52,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import android.media.MediaMetadataRetriever
 import com.devson.nvplayer.player.engine.MPVPlayerEngine
+import com.devson.nvplayer.player.state.PreFetchedVideoMetadata
 import com.devson.nvplayer.util.PerfTracer
-
-@androidx.compose.runtime.Immutable
-data class PreFetchedVideoMetadata(
-    val width: Int,
-    val height: Int,
-    val rotation: Int
-)
 
 /**
  * ViewModel managing the media playback state and bridging it to Compose UI.
