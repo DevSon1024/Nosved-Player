@@ -123,9 +123,6 @@ Originally built on ExoPlayer, Nosved Player has been **completely re-engineered
 <p align="center">
   <sub><b> Up Next Queue &nbsp;&nbsp;|&nbsp;&nbsp; Quick Controls & Playback Speed</b></sub>
 </p>
-<p align="center">
-  <b> Screenshots from v1.3.0</b>
-</p>
 
 ---
 
@@ -168,7 +165,6 @@ Originally built on ExoPlayer, Nosved Player has been **completely re-engineered
 <summary><b> Online Streaming & More</b></summary>
 <br>
 
-- **yt-dlp Integration** Seamless online video playback without leaving the app
 - **In-App MPV Config Editor** Fine-tune the MPV engine via `mpv.conf` directly from the UI
 - **Encrypted Vault** Protect sensitive videos with secure, hidden storage
 - **Storage Analyzer** Visualize your media library's storage footprint
@@ -208,7 +204,6 @@ Special thanks to [**Ritesh Pandit (@Riteshp2001)**](https://github.com/Riteshp2
 
 | Contribution            | Description                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------- |
-| yt-dlp Online Streaming | Enabling seamless online video playback via yt-dlp within an MPV-based Android player |
 | MPV Config Editor       | The in-app `mpv.conf` editor concept for tweaking the MPV engine directly from the UI |
 | Thumbnail Generation    | Approach to generating and displaying video thumbnails within an MPV-backed player    |
 
