@@ -6,9 +6,12 @@ import com.devson.nvplayer.player.model.AspectMode
 import com.devson.nvplayer.player.model.AudioDecoderMode
 import com.devson.nvplayer.player.model.DecoderMode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import com.devson.nvplayer.domain.model.LayoutMode
 
@@ -63,6 +66,7 @@ class PlaybackSettingsRepository(context: Context) {
             "ytdl_quality", "ytdl_custom_user_agent",
             "is_data_saver_enabled", "is_bottom_layout_enabled", "show_control_gradients",
             "show_up_next_queue", "queue_layout_mode", "is_ambient_mode_enabled",
+            "is_seek_thumbnail_enabled", "ambient_blur_style",
             "whitelisted_folders", "folder_filter_mode", "save_brightness_level", "show_stats_overlay",
             "use_sw_audio_decoder", "audio_decoder_mode" -> {
                 _playbackSettingsFlow.value = loadPlaybackSettings()
@@ -165,6 +169,7 @@ class PlaybackSettingsRepository(context: Context) {
             },
             showBatteryClockOverlay = prefs.getBoolean("show_battery_clock_overlay", false),
             showStatsOverlay = prefs.getBoolean("show_stats_overlay", false),
+            isSeekThumbnailEnabled = prefs.getBoolean("is_seek_thumbnail_enabled", false),
             pauseWhenObstructed = prefs.getBoolean("pause_when_obstructed", true),
             showRemainingTime = prefs.getBoolean("show_remaining_time", false),
             useSystemCaptionStyle = prefs.getBoolean("use_system_caption_style", false),
@@ -420,6 +425,7 @@ class PlaybackSettingsRepository(context: Context) {
                 putBoolean("show_up_next_queue", updated.showUpNextQueue)
                 putString("queue_layout_mode", updated.queueLayoutMode.name)
                 putBoolean("is_ambient_mode_enabled", updated.isAmbientModeEnabled)
+                putBoolean("is_seek_thumbnail_enabled", updated.isSeekThumbnailEnabled)
                 putString("ambient_blur_style", updated.ambientBlurStyle.key)
                 putBoolean("save_brightness_level", updated.saveBrightnessLevel)
                 putBoolean("use_sw_audio_decoder", updated.useSwAudioDecoder)
@@ -781,5 +787,13 @@ class PlaybackSettingsRepository(context: Context) {
 
     suspend fun updateAmbientBlurStyle(style: AmbientBlurStyle) {
         updatePlaybackSettings { it.copy(ambientBlurStyle = style) }
+    }
+
+    val isSeekThumbnailEnabled: Flow<Boolean> = playbackSettingsFlow
+        .map { it.isSeekThumbnailEnabled }
+        .distinctUntilChanged()
+
+    suspend fun updateIsSeekThumbnailEnabled(enabled: Boolean) {
+        updatePlaybackSettings { it.copy(isSeekThumbnailEnabled = enabled) }
     }
 }

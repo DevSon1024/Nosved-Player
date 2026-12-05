@@ -144,7 +144,7 @@ fun PlayerScreen(
     }
     val activeViewModel = viewModel ?: resolvedViewModel
     val posProvider: () -> Long = currentPositionProvider
-        ?: activeViewModel?.let { vm -> { vm.currentPosition.value } }
+        ?: activeViewModel?.let { vm -> { vm.resolveDisplayedPositionMs() } }
         ?: { currentPosition }
     val bufProvider: () -> Long = bufferedPositionProvider
         ?: activeViewModel?.let { vm -> { vm.bufferedPosition.value } }

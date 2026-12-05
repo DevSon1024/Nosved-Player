@@ -26,13 +26,18 @@ import com.devson.nvplayer.player.model.DecoderMode
 import com.devson.nvplayer.player.model.HdrType
 import com.devson.nvplayer.player.model.TrackInfo
 import com.devson.nvplayer.player.state.PreFetchedVideoMetadata
+import com.devson.nvplayer.player.state.SeekPreviewState
+import com.devson.nvplayer.data.media.SeekThumbnailExtractor
 import com.devson.nvplayer.player.tracker.WatchTracker
 import com.devson.nvplayer.util.PerfTracer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * Thin coordinator ViewModel managing media playback state and delegating domain logic
@@ -77,6 +82,25 @@ class PlayerViewModel(
 
     private val _preFetchedMetadata = MutableStateFlow<PreFetchedVideoMetadata?>(null)
     val preFetchedMetadata: StateFlow<PreFetchedVideoMetadata?> = _preFetchedMetadata.asStateFlow()
+
+    private val _seekPreviewState = MutableStateFlow(SeekPreviewState())
+    val seekPreviewState: StateFlow<SeekPreviewState> = _seekPreviewState.asStateFlow()
+
+    private var dragStartPositionMs: Long = 0L
+    private var isScrubbing: Boolean = false
+    private var scrubPositionMs: Long = 0L
+    private var lastLiveSeekTimeMs: Long = 0L
+
+    @Volatile
+    private var pendingSeekTargetMs: Long? = null
+    private var pendingSeekTimeoutJob: Job? = null
+
+    private val seekThumbnailExtractor = SeekThumbnailExtractor(viewModelScope) { bitmap ->
+        val current = _seekPreviewState.value
+        if (current.isVisible && current.showThumbnailBox) {
+            _seekPreviewState.value = current.copy(thumbnail = bitmap)
+        }
+    }
 
     private var isVideoLoaded = false
 
@@ -166,6 +190,18 @@ class PlayerViewModel(
                 }
             }
         }
+
+        // Anti-snap-back lock release when MPV catches up to pending seek target
+        viewModelScope.launch {
+            playerEngine.currentPosition.collect { mpvPosMs ->
+                val pending = pendingSeekTargetMs
+                if (pending != null && abs(mpvPosMs - pending) <= 1200L) {
+                    pendingSeekTargetMs = null
+                    pendingSeekTimeoutJob?.cancel()
+                    pendingSeekTimeoutJob = null
+                }
+            }
+        }
     }
 
     fun setDynamicSpeedActive(active: Boolean) = playbackCoreController.setDynamicSpeedActive(active)
@@ -239,6 +275,9 @@ class PlayerViewModel(
         queueHistoryController.syncQueueWithPlaylist(playlistUris)
 
         isVideoLoaded = false
+        seekThumbnailExtractor.closeSession()
+        seekThumbnailExtractor.clearCache()
+        _seekPreviewState.value = SeekPreviewState()
         subtitleController.resetForNewVideo()
         playbackCoreController.resetForNewVideo()
         val scheme = uri.scheme
@@ -327,6 +366,9 @@ class PlayerViewModel(
         }
 
         isVideoLoaded = false
+        seekThumbnailExtractor.closeSession()
+        seekThumbnailExtractor.clearCache()
+        _seekPreviewState.value = SeekPreviewState()
         queueHistoryController.resetForNewVideo()
         subtitleController.resetForNewVideo()
         playbackCoreController.resetForNewVideo()
@@ -363,6 +405,125 @@ class PlayerViewModel(
     fun seekTo(position: Long, precise: Boolean = true): Unit = playbackCoreController.seekTo(position, precise)
 
     fun setScrubbing(isScrubbing: Boolean) = playbackCoreController.setScrubbing(isScrubbing)
+
+    fun resolveDisplayedPositionMs(): Long {
+        return when {
+            isScrubbing -> scrubPositionMs
+            pendingSeekTargetMs != null -> pendingSeekTargetMs ?: playerEngine.currentPosition.value
+            else -> playerEngine.currentPosition.value
+        }
+    }
+
+    fun onSeekDragStart(currentPositionMs: Long) {
+        pendingSeekTimeoutJob?.cancel()
+        pendingSeekTimeoutJob = null
+        pendingSeekTargetMs = null
+        dragStartPositionMs = currentPositionMs
+        isScrubbing = true
+        scrubPositionMs = currentPositionMs
+        lastLiveSeekTimeMs = 0L
+
+        if (!playbackSettings.value.isSeekThumbnailEnabled) {
+            _seekPreviewState.value = SeekPreviewState()
+            return
+        }
+
+        val uri = _currentUri.value
+        val showThumb = !isNetworkStream.value
+        if (showThumb && uri != null) {
+            seekThumbnailExtractor.openSession(getApplication(), uri, duration.value)
+        }
+        val maxDur = duration.value.coerceAtLeast(1L)
+        val startFraction = (currentPositionMs.toFloat() / maxDur.toFloat()).coerceIn(0f, 1f)
+        val cached = if (showThumb) {
+            seekThumbnailExtractor.getCachedThumbnail(currentPositionMs, duration.value)
+        } else {
+            null
+        }
+        _seekPreviewState.value = SeekPreviewState(
+            isVisible = true,
+            targetPositionMs = currentPositionMs,
+            deltaMs = 0L,
+            thumbFraction = startFraction,
+            thumbnail = cached,
+            showThumbnailBox = showThumb
+        )
+    }
+
+    fun onSeekDragUpdate(targetPositionMs: Long, fraction: Float) {
+        val maxDur = duration.value.coerceAtLeast(0L)
+        val clampedPos = if (maxDur > 0L) targetPositionMs.coerceIn(0L, maxDur) else targetPositionMs.coerceAtLeast(0L)
+        val clampedFraction = fraction.coerceIn(0f, 1f)
+        scrubPositionMs = clampedPos
+
+        if (!playbackSettings.value.isSeekThumbnailEnabled) {
+            _seekPreviewState.value = SeekPreviewState()
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastLiveSeekTimeMs >= 65L) {
+                lastLiveSeekTimeMs = now
+                seekTo(clampedPos, precise = false)
+            }
+            return
+        }
+
+        val showThumb = !isNetworkStream.value
+        val cached = if (showThumb) {
+            seekThumbnailExtractor.getCachedThumbnail(clampedPos, duration.value)
+        } else {
+            null
+        }
+
+        if (showThumb && cached == null) {
+            seekThumbnailExtractor.requestThumbnail(clampedPos)
+        }
+
+        val previousThumb = if (showThumb) _seekPreviewState.value.thumbnail else null
+        _seekPreviewState.value = SeekPreviewState(
+            isVisible = true,
+            targetPositionMs = clampedPos,
+            deltaMs = clampedPos - dragStartPositionMs,
+            thumbFraction = clampedFraction,
+            thumbnail = cached ?: previousThumb,
+            showThumbnailBox = showThumb
+        )
+    }
+
+    fun onSeekDragEnd(finalPositionMs: Long) {
+        val maxDur = duration.value.coerceAtLeast(0L)
+        val clampedFinal = if (maxDur > 0L) finalPositionMs.coerceIn(0L, maxDur) else finalPositionMs.coerceAtLeast(0L)
+        pendingSeekTargetMs = clampedFinal
+        isScrubbing = false
+        _seekPreviewState.value = SeekPreviewState()
+        seekThumbnailExtractor.closeSession()
+        seekTo(clampedFinal, precise = true)
+        pendingSeekTimeoutJob?.cancel()
+        pendingSeekTimeoutJob = viewModelScope.launch {
+            delay(300L)
+            pendingSeekTargetMs = null
+        }
+    }
+
+    fun onSeekDragCancel() {
+        isScrubbing = false
+        pendingSeekTargetMs = null
+        pendingSeekTimeoutJob?.cancel()
+        pendingSeekTimeoutJob = null
+        _seekPreviewState.value = SeekPreviewState()
+        seekThumbnailExtractor.closeSession()
+    }
+
+    fun onSeekTap(tappedPositionMs: Long) {
+        val maxDur = duration.value.coerceAtLeast(0L)
+        val clampedTarget = if (maxDur > 0L) tappedPositionMs.coerceIn(0L, maxDur) else tappedPositionMs.coerceAtLeast(0L)
+        pendingSeekTargetMs = clampedTarget
+        isScrubbing = false
+        seekTo(clampedTarget, precise = true)
+        pendingSeekTimeoutJob?.cancel()
+        pendingSeekTimeoutJob = viewModelScope.launch {
+            delay(300L)
+            pendingSeekTargetMs = null
+        }
+    }
 
     fun setPlaybackSpeed(speed: Float) = playbackCoreController.setPlaybackSpeed(speed)
 
@@ -440,6 +601,11 @@ class PlayerViewModel(
     fun onFrameSliderReleased(targetFrame: Long) = visualEffectsController.onFrameSliderReleased(targetFrame)
 
     override fun onCleared() {
+        pendingSeekTimeoutJob?.cancel()
+        pendingSeekTargetMs = null
+        isScrubbing = false
+        seekThumbnailExtractor.closeSession()
+        seekThumbnailExtractor.clearCache()
         visualEffectsController.clear()
         subtitleController.clear()
         queueHistoryController.flushOnCleared()

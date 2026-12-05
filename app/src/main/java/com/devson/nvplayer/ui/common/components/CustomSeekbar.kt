@@ -56,6 +56,11 @@ fun CustomSeekbar(
     positionProvider: (() -> Float)? = null,
     bufferedDurationProvider: (() -> Float)? = null,
     seekbarState: SeekbarState? = null,
+    onScrubStart: ((Long) -> Unit)? = null,
+    onScrubUpdate: ((Long, Float) -> Unit)? = null,
+    onScrubEnd: ((Long) -> Unit)? = null,
+    onScrubCancel: (() -> Unit)? = null,
+    onSeekTap: ((Long) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val isLoaded = seekbarState?.isMediaLoaded ?: true
@@ -87,6 +92,8 @@ fun CustomSeekbar(
             0f
         } else if (isScrubbing) {
             calculateSeekbarProgress(latestInteractionPos, safeDuration)
+        } else if (positionProvider != null) {
+            calculateSeekbarProgress(currentPositionProvider(), safeDuration)
         } else if (seekbarState != null) {
             seekbarState.progress
         } else {
@@ -111,7 +118,11 @@ fun CustomSeekbar(
                     latestInteractionPos = targetPos
                     isScrubbing = true
                     onDraggingChanged(true)
-                    onSeek(targetPos, true)
+                    if (onSeekTap != null) {
+                        onSeekTap.invoke(targetPos.toLong())
+                    } else {
+                        onSeek(targetPos, true)
+                    }
                     scope.launch {
                         isScrubbing = false
                         onDraggingChanged(false)
@@ -122,23 +133,37 @@ fun CustomSeekbar(
                 if (!hasValidDuration) return@pointerInput
                 detectDragGestures(
                     onDragStart = { offset ->
-                        val targetPos = ((offset.x / size.width) * safeDuration).coerceIn(0f, safeDuration)
+                        val fraction = (offset.x / size.width).coerceIn(0f, 1f)
+                        val targetPos = (fraction * safeDuration).coerceIn(0f, safeDuration)
+                        val startPos = currentPositionProvider().toLong()
                         latestInteractionPos = targetPos
                         isScrubbing = true
                         onDraggingChanged(true)
-                        onSeek(targetPos, false)
+                        onScrubStart?.invoke(startPos)
+                        onScrubUpdate?.invoke(targetPos.toLong(), fraction)
+                        if (onScrubEnd == null) {
+                            onSeek(targetPos, false)
+                        }
                     },
                     onDragEnd = {
                         val finalPos = latestInteractionPos.coerceIn(0f, safeDuration)
-                        onSeek(finalPos, true)
+                        if (onScrubEnd != null) {
+                            onScrubEnd.invoke(finalPos.toLong())
+                        } else {
+                            onSeek(finalPos, true)
+                        }
                         scope.launch {
                             isScrubbing = false
                             onDraggingChanged(false)
                         }
                     },
                     onDragCancel = {
-                        val finalPos = latestInteractionPos.coerceIn(0f, safeDuration)
-                        onSeek(finalPos, true)
+                        if (onScrubCancel != null) {
+                            onScrubCancel.invoke()
+                        } else {
+                            val finalPos = latestInteractionPos.coerceIn(0f, safeDuration)
+                            onSeek(finalPos, true)
+                        }
                         scope.launch {
                             isScrubbing = false
                             onDraggingChanged(false)
@@ -146,9 +171,13 @@ fun CustomSeekbar(
                     }
                 ) { change, _ ->
                     change.consume()
-                    val targetPos = ((change.position.x / size.width) * safeDuration).coerceIn(0f, safeDuration)
+                    val fraction = (change.position.x / size.width).coerceIn(0f, 1f)
+                    val targetPos = (fraction * safeDuration).coerceIn(0f, safeDuration)
                     latestInteractionPos = targetPos
-                    onSeek(targetPos, false)
+                    onScrubUpdate?.invoke(targetPos.toLong(), fraction)
+                    if (onScrubEnd == null) {
+                        onSeek(targetPos, false)
+                    }
                 }
             },
         contentAlignment = Alignment.Center

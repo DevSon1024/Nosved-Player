@@ -222,6 +222,15 @@ fun PlayerControlsOverlay(
             videoCodecLabel = videoCodecLabel,
             fileSizeLabel = fileSizeLabel,
             hdrType = effectiveHdrType,
+            seekPreviewStateFlow = activeViewModel?.seekPreviewState,
+            onScrubStart = { startPos -> activeViewModel?.onSeekDragStart(startPos) },
+            onScrubUpdate = { targetPos, fraction -> activeViewModel?.onSeekDragUpdate(targetPos, fraction) },
+            onScrubEnd = { finalPos -> activeViewModel?.onSeekDragEnd(finalPos) },
+            onScrubCancel = { activeViewModel?.onSeekDragCancel() },
+            onSeekTap = { tappedPos -> activeViewModel?.onSeekTap(tappedPos) },
+            onToggleRemainingTime = {
+                settingsActions.onUpdateShowRemainingTime(!playbackSettings.showRemainingTime)
+            },
             modifier = Modifier
         )
     }

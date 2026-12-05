@@ -2,7 +2,11 @@ package com.devson.nvplayer.ui.common
 
 import android.app.Activity
 import com.devson.nvplayer.player.engine.SeekbarState
+import com.devson.nvplayer.player.state.SeekPreviewState
 import com.devson.nvplayer.ui.common.components.CustomSeekbar
+import com.devson.nvplayer.ui.components.SeekPreviewOverlay
+import androidx.compose.ui.layout.layout
+import kotlinx.coroutines.flow.StateFlow
 import android.content.Context
 import com.devson.nvplayer.util.findActivity
 import android.content.pm.ActivityInfo
@@ -212,6 +216,13 @@ fun PlayerControls(
     videoCodecLabel: String? = null,
     fileSizeLabel: String? = null,
     hdrType: HdrType = HdrType.NONE,
+    seekPreviewStateFlow: StateFlow<SeekPreviewState>? = null,
+    onScrubStart: ((Long) -> Unit)? = null,
+    onScrubUpdate: ((Long, Float) -> Unit)? = null,
+    onScrubEnd: ((Long) -> Unit)? = null,
+    onScrubCancel: (() -> Unit)? = null,
+    onSeekTap: ((Long) -> Unit)? = null,
+    onToggleRemainingTime: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -490,7 +501,14 @@ fun PlayerControls(
                     seekBarStyle = seekBarStyle,
                     isDragging = isDragging,
                     onDraggingChanged = onDraggingChanged,
-                    onSeek = onSeek
+                    onSeek = onSeek,
+                    seekPreviewStateFlow = seekPreviewStateFlow,
+                    onScrubStart = onScrubStart,
+                    onScrubUpdate = onScrubUpdate,
+                    onScrubEnd = onScrubEnd,
+                    onScrubCancel = onScrubCancel,
+                    onSeekTap = onSeekTap,
+                    onToggleRemainingTime = onToggleRemainingTime
                 )
 
                 Spacer(modifier = Modifier.height(sizeSpec.timelineToControlsSpacing))
@@ -612,7 +630,14 @@ fun PlayerControls(
                     seekBarStyle = seekBarStyle,
                     isDragging = isDragging,
                     onDraggingChanged = onDraggingChanged,
-                    onSeek = onSeek
+                    onSeek = onSeek,
+                    seekPreviewStateFlow = seekPreviewStateFlow,
+                    onScrubStart = onScrubStart,
+                    onScrubUpdate = onScrubUpdate,
+                    onScrubEnd = onScrubEnd,
+                    onScrubCancel = onScrubCancel,
+                    onSeekTap = onSeekTap,
+                    onToggleRemainingTime = onToggleRemainingTime
                 )
 
                 Spacer(modifier = Modifier.height(if (isCompactLandscape) (sizeSpec.timelineToControlsSpacing - 2.dp).coerceAtLeast(4.dp) else sizeSpec.timelineToControlsSpacing))
@@ -759,7 +784,14 @@ private fun PortraitTimelineBar(
     seekBarStyle: String,
     isDragging: Boolean,
     onDraggingChanged: (Boolean) -> Unit,
-    onSeek: (Long, Boolean) -> Unit
+    onSeek: (Long, Boolean) -> Unit,
+    seekPreviewStateFlow: StateFlow<SeekPreviewState>? = null,
+    onScrubStart: ((Long) -> Unit)? = null,
+    onScrubUpdate: ((Long, Float) -> Unit)? = null,
+    onScrubEnd: ((Long) -> Unit)? = null,
+    onScrubCancel: (() -> Unit)? = null,
+    onSeekTap: ((Long) -> Unit)? = null,
+    onToggleRemainingTime: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     var scrubPosition by remember { mutableLongStateOf(-1L) }
@@ -767,7 +799,7 @@ private fun PortraitTimelineBar(
     var lastSeekTime by remember { mutableLongStateOf(0L) }
     var draggingJob by remember { mutableStateOf<Job?>(null) }
 
-    LaunchedEffect(isPlaying) {
+    LaunchedEffect(isPlaying, isDragging) {
         if (isPlaying) {
             while (true) {
                 trackedPosition = posProvider()
@@ -801,11 +833,21 @@ private fun PortraitTimelineBar(
                 .clip(RoundedCornerShape(50))
                 .background(GlassSurface)
                 .border(1.dp, GlassBorder, RoundedCornerShape(50))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onToggleRemainingTime
+                )
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
+            val rightTimeText = if (showRemainingTime) {
+                "-${formatTime(remainingMs)}"
+            } else {
+                formatTime(duration)
+            }
             Text(
-                text = "${formatTime(displayPosition)} / ${formatTime(duration)}",
+                text = "${formatTime(displayPosition)} / $rightTimeText",
                 color = Color.White,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -833,119 +875,21 @@ private fun PortraitTimelineBar(
 
     Spacer(modifier = Modifier.height(2.dp))
 
-    key(seekbarState.mediaId) {
-        CustomSeekbar(
-            duration = safeDuration,
-            seekbarState = seekbarState,
-            onSeek = { targetPos, isFinished ->
-                if (isFinished) {
-                    scrubPosition = -1L
-                    onSeek(targetPos.toLong(), true)
-                    draggingJob = scope.launch {
-                        delay(800)
-                        onDraggingChanged(false)
+    Box(modifier = Modifier.fillMaxWidth()) {
+        if (seekPreviewStateFlow != null) {
+            SeekPreviewOverlay(
+                seekPreviewStateFlow = seekPreviewStateFlow,
+                durationMs = duration,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        layout(constraints.maxWidth, 0) {
+                            placeable.placeRelative(0, -placeable.height - 8.dp.roundToPx())
+                        }
                     }
-                } else {
-                    scrubPosition = targetPos.toLong()
-                    draggingJob?.cancel()
-                    val now = System.currentTimeMillis()
-                    if (now - lastSeekTime > 120L) {
-                        lastSeekTime = now
-                        onSeek(targetPos.toLong(), false)
-                    }
-                }
-            },
-            onDraggingChanged = { isDraggingNow ->
-                if (!isDraggingNow) {
-                    scrubPosition = -1L
-                }
-                onDraggingChanged(isDraggingNow)
-            },
-            seekbarStyle = seekBarStyle,
-            isPaused = !isPlaying,
-            positionProvider = {
-                if (isDragging && scrubPosition >= 0L) {
-                    scrubPosition.toFloat()
-                } else {
-                    posProvider().toFloat()
-                }
-            },
-            bufferedDurationProvider = {
-                if (isNetworkStream) {
-                    val cPos = posProvider()
-                    val bPos = bufProvider()
-                    if (bPos > cPos) (bPos - cPos).toFloat() else 0f
-                } else 0f
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-        )
-    }
-}
-
-@Composable
-private fun LandscapeTimelineBar(
-    duration: Long,
-    safeDuration: Float,
-    seekbarState: SeekbarState,
-    posProvider: () -> Long,
-    bufProvider: () -> Long,
-    isNetworkStream: Boolean,
-    isPlaying: Boolean,
-    showRemainingTime: Boolean,
-    seekBarStyle: String,
-    isDragging: Boolean,
-    onDraggingChanged: (Boolean) -> Unit,
-    onSeek: (Long, Boolean) -> Unit
-) {
-    val scope = rememberCoroutineScope()
-    var scrubPosition by remember { mutableLongStateOf(-1L) }
-    var trackedPosition by remember { mutableLongStateOf(posProvider()) }
-    var lastSeekTime by remember { mutableLongStateOf(0L) }
-    var draggingJob by remember { mutableStateOf<Job?>(null) }
-    var isRemainingToggled by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isPlaying) {
-        if (isPlaying) {
-            while (true) {
-                trackedPosition = posProvider()
-                delay(200L)
-            }
-        } else {
-            trackedPosition = posProvider()
+            )
         }
-    }
-
-    val effectiveShowRemaining = if (isRemainingToggled) !showRemainingTime else showRemainingTime
-    val displayPosition = if (isDragging && scrubPosition >= 0L) scrubPosition else trackedPosition
-    val hasHours = duration >= 3600_000L
-    val elapsedText = formatTime(displayPosition, forceHours = hasHours)
-    val remainingMs = (duration - displayPosition).coerceAtLeast(0L)
-    val durationText = if (effectiveShowRemaining) {
-        "-${formatTime(remainingMs, forceHours = hasHours)}"
-    } else {
-        formatTime(duration, forceHours = hasHours)
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = elapsedText,
-            color = Color.White,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            fontFamily = FontFamily.Monospace,
-            maxLines = 1,
-            softWrap = false
-        )
-
-        Spacer(modifier = Modifier.width(12.dp))
-
         key(seekbarState.mediaId) {
             CustomSeekbar(
                 duration = safeDuration,
@@ -990,10 +934,185 @@ private fun LandscapeTimelineBar(
                         if (bPos > cPos) (bPos - cPos).toFloat() else 0f
                     } else 0f
                 },
+                onScrubStart = onScrubStart,
+                onScrubUpdate = { targetPos, fraction ->
+                    scrubPosition = targetPos
+                    onScrubUpdate?.invoke(targetPos, fraction)
+                },
+                onScrubEnd = { finalPos ->
+                    scrubPosition = -1L
+                    trackedPosition = finalPos
+                    onScrubEnd?.invoke(finalPos)
+                },
+                onScrubCancel = {
+                    scrubPosition = -1L
+                    trackedPosition = posProvider()
+                    onScrubCancel?.invoke()
+                },
+                onSeekTap = { tappedPos ->
+                    scrubPosition = -1L
+                    trackedPosition = tappedPos
+                    onSeekTap?.invoke(tappedPos)
+                },
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .height(48.dp)
             )
+        }
+    }
+}
+
+@Composable
+private fun LandscapeTimelineBar(
+    duration: Long,
+    safeDuration: Float,
+    seekbarState: SeekbarState,
+    posProvider: () -> Long,
+    bufProvider: () -> Long,
+    isNetworkStream: Boolean,
+    isPlaying: Boolean,
+    showRemainingTime: Boolean,
+    seekBarStyle: String,
+    isDragging: Boolean,
+    onDraggingChanged: (Boolean) -> Unit,
+    onSeek: (Long, Boolean) -> Unit,
+    seekPreviewStateFlow: StateFlow<SeekPreviewState>? = null,
+    onScrubStart: ((Long) -> Unit)? = null,
+    onScrubUpdate: ((Long, Float) -> Unit)? = null,
+    onScrubEnd: ((Long) -> Unit)? = null,
+    onScrubCancel: (() -> Unit)? = null,
+    onSeekTap: ((Long) -> Unit)? = null,
+    onToggleRemainingTime: () -> Unit = {}
+) {
+    val scope = rememberCoroutineScope()
+    var scrubPosition by remember { mutableLongStateOf(-1L) }
+    var trackedPosition by remember { mutableLongStateOf(posProvider()) }
+    var lastSeekTime by remember { mutableLongStateOf(0L) }
+    var draggingJob by remember { mutableStateOf<Job?>(null) }
+
+    LaunchedEffect(isPlaying, isDragging) {
+        if (isPlaying) {
+            while (true) {
+                trackedPosition = posProvider()
+                delay(200L)
+            }
+        } else {
+            trackedPosition = posProvider()
+        }
+    }
+
+    val displayPosition = if (isDragging && scrubPosition >= 0L) scrubPosition else trackedPosition
+    val hasHours = duration >= 3600_000L
+    val elapsedText = formatTime(displayPosition, forceHours = hasHours)
+    val remainingMs = (duration - displayPosition).coerceAtLeast(0L)
+    val durationText = if (showRemainingTime) {
+        "-${formatTime(remainingMs, forceHours = hasHours)}"
+    } else {
+        formatTime(duration, forceHours = hasHours)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = elapsedText,
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            fontFamily = FontFamily.Monospace,
+            maxLines = 1,
+            softWrap = false
+        )
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Box(modifier = Modifier.weight(1f)) {
+            if (seekPreviewStateFlow != null) {
+                SeekPreviewOverlay(
+                    seekPreviewStateFlow = seekPreviewStateFlow,
+                    durationMs = duration,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(constraints.maxWidth, 0) {
+                                placeable.placeRelative(0, -placeable.height - 8.dp.roundToPx())
+                            }
+                        }
+                )
+            }
+            key(seekbarState.mediaId) {
+                CustomSeekbar(
+                    duration = safeDuration,
+                    seekbarState = seekbarState,
+                    onSeek = { targetPos, isFinished ->
+                        if (isFinished) {
+                            scrubPosition = -1L
+                            onSeek(targetPos.toLong(), true)
+                            draggingJob = scope.launch {
+                                delay(800)
+                                onDraggingChanged(false)
+                            }
+                        } else {
+                            scrubPosition = targetPos.toLong()
+                            draggingJob?.cancel()
+                            val now = System.currentTimeMillis()
+                            if (now - lastSeekTime > 120L) {
+                                lastSeekTime = now
+                                onSeek(targetPos.toLong(), false)
+                            }
+                        }
+                    },
+                    onDraggingChanged = { isDraggingNow ->
+                        if (!isDraggingNow) {
+                            scrubPosition = -1L
+                        }
+                        onDraggingChanged(isDraggingNow)
+                    },
+                    seekbarStyle = seekBarStyle,
+                    isPaused = !isPlaying,
+                    positionProvider = {
+                        if (isDragging && scrubPosition >= 0L) {
+                            scrubPosition.toFloat()
+                        } else {
+                            posProvider().toFloat()
+                        }
+                    },
+                    bufferedDurationProvider = {
+                        if (isNetworkStream) {
+                            val cPos = posProvider()
+                            val bPos = bufProvider()
+                            if (bPos > cPos) (bPos - cPos).toFloat() else 0f
+                        } else 0f
+                    },
+                    onScrubStart = onScrubStart,
+                    onScrubUpdate = { targetPos, fraction ->
+                        scrubPosition = targetPos
+                        onScrubUpdate?.invoke(targetPos, fraction)
+                    },
+                    onScrubEnd = { finalPos ->
+                        scrubPosition = -1L
+                        trackedPosition = finalPos
+                        onScrubEnd?.invoke(finalPos)
+                    },
+                    onScrubCancel = {
+                        scrubPosition = -1L
+                        trackedPosition = posProvider()
+                        onScrubCancel?.invoke()
+                    },
+                    onSeekTap = { tappedPos ->
+                        scrubPosition = -1L
+                        trackedPosition = tappedPos
+                        onSeekTap?.invoke(tappedPos)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(12.dp))
@@ -1008,10 +1127,9 @@ private fun LandscapeTimelineBar(
             softWrap = false,
             modifier = Modifier.clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
-                isRemainingToggled = !isRemainingToggled
-            }
+                indication = null,
+                onClick = onToggleRemainingTime
+            )
         )
     }
 }
