@@ -343,6 +343,14 @@ fun PlayerInterfaceSettingsScreen(
                     checked = playbackSettings.showControlGradients,
                     onCheckedChange = { settingsViewModel.updateShowControlGradients(it) }
                 )
+
+                SettingToggleCard(
+                    icon = Icons.Default.Image,
+                    title = "Seekbar Thumbnail Preview",
+                    subtitle = "Show floating frame previews while scrubbing instead of live seeking (local videos)",
+                    checked = playbackSettings.isSeekThumbnailEnabled,
+                    onCheckedChange = { settingsViewModel.updateIsSeekThumbnailEnabled(it) }
+                )
             }
 
             // Safety & Automation Section

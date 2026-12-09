@@ -114,7 +114,8 @@ data class PlaybackSettings(
     val isAmbientModeEnabled: Boolean = false,
     val ambientBlurStyle: AmbientBlurStyle = AmbientBlurStyle.GLOW,
     val saveBrightnessLevel: Boolean = false,
-    val showStatsOverlay: Boolean = false
+    val showStatsOverlay: Boolean = false,
+    val isSeekThumbnailEnabled: Boolean = false
 )
 
 

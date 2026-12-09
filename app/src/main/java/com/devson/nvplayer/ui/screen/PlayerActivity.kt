@@ -241,7 +241,8 @@ open class PlayerActivity : FragmentActivity() {
                             onUpdateIsAmbientModeEnabled = { settingsViewModel.updateIsAmbientModeEnabled(it) },
                             onUpdateAmbientBlurStyle = { settingsViewModel.updateAmbientBlurStyle(it) },
                             onUpdateSaveBrightnessLevel = { settingsViewModel.updateSaveBrightnessLevel(it) },
-                            onUpdateBackgroundPlayEnabled = { settingsViewModel.updateBackgroundPlayEnabled(it) }
+                            onUpdateBackgroundPlayEnabled = { settingsViewModel.updateBackgroundPlayEnabled(it) },
+                            onUpdateIsSeekThumbnailEnabled = { settingsViewModel.updateIsSeekThumbnailEnabled(it) }
                         )
                     }
 

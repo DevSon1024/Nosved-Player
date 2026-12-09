@@ -568,6 +568,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepo.updateAmbientBlurStyle(style) }
     }
 
+    fun updateIsSeekThumbnailEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepo.updateIsSeekThumbnailEnabled(enabled) }
+    }
+
     fun updateIsShortcutsVisible(visible: Boolean) {
         viewModelScope.launch { viewSettingsRepo.updateIsShortcutsVisible(visible) }
     }

@@ -99,6 +99,7 @@ fun PlayerSettingsSideSheet(
     val onUpdateShowControlGradients = actions.onUpdateShowControlGradients
     val onUpdateShowUpNextQueue = actions.onUpdateShowUpNextQueue
     val onUpdateIsAmbientModeEnabled = actions.onUpdateIsAmbientModeEnabled
+    val onUpdateIsSeekThumbnailEnabled = actions.onUpdateIsSeekThumbnailEnabled
     val onUpdateAmbientBlurStyle = actions.onUpdateAmbientBlurStyle
     val onUpdateSaveBrightnessLevel = actions.onUpdateSaveBrightnessLevel
 
@@ -351,6 +352,7 @@ fun PlayerSettingsSideSheet(
                                 onUpdateShowStatsOverlay = onUpdateShowStatsOverlay,
                                 onUpdateShowControlGradients = onUpdateShowControlGradients,
                                 onUpdateIsAmbientModeEnabled = onUpdateIsAmbientModeEnabled,
+                                onUpdateIsSeekThumbnailEnabled = onUpdateIsSeekThumbnailEnabled,
                                 onUpdateAmbientBlurStyle = onUpdateAmbientBlurStyle
                             )
                             4 -> AutomationTab(
@@ -1181,6 +1183,7 @@ private fun OverlaysTab(
     onUpdateShowStatsOverlay: (Boolean) -> Unit = {},
     onUpdateShowControlGradients: (Boolean) -> Unit = {},
     onUpdateIsAmbientModeEnabled: (Boolean) -> Unit = {},
+    onUpdateIsSeekThumbnailEnabled: (Boolean) -> Unit = {},
     onUpdateAmbientBlurStyle: (com.devson.nvplayer.data.repository.AmbientBlurStyle) -> Unit = {}
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -1311,6 +1314,16 @@ private fun OverlaysTab(
                 subtitle = "Show top and bottom black fade behind player controls",
                 checked = playbackSettings.showControlGradients,
                 onCheckedChange = onUpdateShowControlGradients
+            )
+
+            SheetDivider()
+
+            SheetToggleRow(
+                icon = Icons.Default.Image,
+                title = "Seekbar Thumbnail Preview",
+                subtitle = "Show floating frame previews while scrubbing instead of live seeking (local videos)",
+                checked = playbackSettings.isSeekThumbnailEnabled,
+                onCheckedChange = onUpdateIsSeekThumbnailEnabled
             )
         }
     }

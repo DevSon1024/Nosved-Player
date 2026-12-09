@@ -46,7 +46,8 @@ data class PlayerSettingsActions(
     val onUpdateIsAmbientModeEnabled: (Boolean) -> Unit = {},
     val onUpdateAmbientBlurStyle: (AmbientBlurStyle) -> Unit = {},
     val onUpdateSaveBrightnessLevel: (Boolean) -> Unit = {},
-    val onUpdateBackgroundPlayEnabled: (Boolean) -> Unit = {}
+    val onUpdateBackgroundPlayEnabled: (Boolean) -> Unit = {},
+    val onUpdateIsSeekThumbnailEnabled: (Boolean) -> Unit = {}
 )
 
 @Immutable
