@@ -299,7 +299,7 @@ fun CapsuleNavigationBar(
                 tonalElevation = if (liquidGlassEnabled) 0.dp else 6.dp,
                 shadowElevation = if (liquidGlassEnabled) 12.dp else 10.dp,
                 modifier = Modifier
-                    .widthIn(max = 380.dp)
+                    .widthIn(max = 360.dp)
                     .fillMaxWidth()
                     .onGloballyPositioned { coords ->
                         pillOffsetInRoot = coords.positionInRoot()
@@ -323,7 +323,7 @@ fun CapsuleNavigationBar(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 6.dp)
+                            .padding(horizontal = 4.dp, vertical = 4.dp)
                             .pointerInput(items.size, barWidthPx) {
                                 if (barWidthPx <= 0 || tabWidthPx <= 0f) return@pointerInput
                                 awaitEachGesture {
@@ -623,7 +623,7 @@ private fun CapsuleNavItem(
     Box(
         modifier = modifier
             .scale(scale)
-            .padding(horizontal = 2.dp, vertical = 6.dp),
+            .padding(horizontal = 2.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -631,7 +631,7 @@ private fun CapsuleNavItem(
             verticalArrangement = Arrangement.Center
         ) {
             Box(
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(20.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (selectionFraction < 0.99f) {
