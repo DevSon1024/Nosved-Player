@@ -43,7 +43,9 @@ import com.devson.nvplayer.viewmodel.SettingsViewModel
 fun FolderScreen(
     onNavigateBack: () -> Unit,
     onNavigateToExplorer: () -> Unit,  // kept for backward compat, not used
-    settingsViewModel: SettingsViewModel = viewModel()
+    settingsViewModel: SettingsViewModel = viewModel(),
+    highlightSettingId: String? = null,
+    onHighlightConsumed: () -> Unit = {}
 ) {
     val playbackSettings by settingsViewModel.playbackSettings.collectAsState()
     val viewSettings by settingsViewModel.viewSettings.collectAsState()
@@ -157,7 +159,12 @@ fun FolderScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "folder_scan_mode",
+                        cornerRadiusDp = 16.dp,
+                        onHighlightFinished = onHighlightConsumed
+                    ),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 ),

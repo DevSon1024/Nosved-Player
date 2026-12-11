@@ -533,22 +533,41 @@ fun AppNavigation(
                 onNavigateToMpvConfig = { navController.navigate("mpv_config") { launchSingleTop = true } },
                 onNavigateToLanguageSettings = { navController.navigate("language_settings") { launchSingleTop = true } },
                 onNavigateToPermissions = { navController.navigate("permissions_settings") { launchSingleTop = true } },
+                onNavigateToSettingResult = { route, settingId ->
+                    navController.navigate("$route?highlight=$settingId") { launchSingleTop = true }
+                },
                 settingsViewModel = settingsViewModel
             )
         }
 
-        composable("mpv_config") {
+        composable(
+            route = "mpv_config?highlight={highlight}",
+            arguments = listOf(navArgument("highlight") { nullable = true; defaultValue = null })
+        ) { backStackEntry ->
+            var highlightId by remember(backStackEntry) {
+                mutableStateOf(backStackEntry.arguments?.getString("highlight"))
+            }
             MpvConfigSettingsScreen(
                 onNavigateBack = safePopBackStack,
                 onNavigateToHelp = { navController.navigate("mpv_help") { launchSingleTop = true } },
-                settingsViewModel = settingsViewModel
+                settingsViewModel = settingsViewModel,
+                highlightSettingId = highlightId,
+                onHighlightConsumed = { highlightId = null }
             )
         }
 
-        composable("language_settings") {
+        composable(
+            route = "language_settings?highlight={highlight}",
+            arguments = listOf(navArgument("highlight") { nullable = true; defaultValue = null })
+        ) { backStackEntry ->
+            var highlightId by remember(backStackEntry) {
+                mutableStateOf(backStackEntry.arguments?.getString("highlight"))
+            }
             LanguageSettingsScreen(
                 onNavigateBack = safePopBackStack,
-                settingsViewModel = settingsViewModel
+                settingsViewModel = settingsViewModel,
+                highlightSettingId = highlightId,
+                onHighlightConsumed = { highlightId = null }
             )
         }
 
@@ -558,9 +577,17 @@ fun AppNavigation(
             )
         }
 
-        composable("permissions_settings") {
+        composable(
+            route = "permissions_settings?highlight={highlight}",
+            arguments = listOf(navArgument("highlight") { nullable = true; defaultValue = null })
+        ) { backStackEntry ->
+            var highlightId by remember(backStackEntry) {
+                mutableStateOf(backStackEntry.arguments?.getString("highlight"))
+            }
             com.devson.nvplayer.ui.screen.settings.PermissionsSettingsScreen(
-                onBack = safePopBackStack
+                onBack = safePopBackStack,
+                highlightSettingId = highlightId,
+                onHighlightConsumed = { highlightId = null }
             )
         }
 
@@ -605,11 +632,19 @@ fun AppNavigation(
             )
         }
 
-        composable("folder_settings") {
+        composable(
+            route = "folder_settings?highlight={highlight}",
+            arguments = listOf(navArgument("highlight") { nullable = true; defaultValue = null })
+        ) { backStackEntry ->
+            var highlightId by remember(backStackEntry) {
+                mutableStateOf(backStackEntry.arguments?.getString("highlight"))
+            }
             FolderScreen(
                 onNavigateBack = safePopBackStack,
                 onNavigateToExplorer = {},  // In-app picker used now
-                settingsViewModel = settingsViewModel
+                settingsViewModel = settingsViewModel,
+                highlightSettingId = highlightId,
+                onHighlightConsumed = { highlightId = null }
             )
         }
 
@@ -626,17 +661,33 @@ fun AppNavigation(
             )
         }
 
-        composable("appearance") {
+        composable(
+            route = "appearance?highlight={highlight}",
+            arguments = listOf(navArgument("highlight") { nullable = true; defaultValue = null })
+        ) { backStackEntry ->
+            var highlightId by remember(backStackEntry) {
+                mutableStateOf(backStackEntry.arguments?.getString("highlight"))
+            }
             AppearanceSettingsScreen(
                 onNavigateBack = safePopBackStack, // 2. Use the safe helper
-                settingsViewModel = settingsViewModel
+                settingsViewModel = settingsViewModel,
+                highlightSettingId = highlightId,
+                onHighlightConsumed = { highlightId = null }
             )
         }
 
-        composable("gestures") {
+        composable(
+            route = "gestures?highlight={highlight}",
+            arguments = listOf(navArgument("highlight") { nullable = true; defaultValue = null })
+        ) { backStackEntry ->
+            var highlightId by remember(backStackEntry) {
+                mutableStateOf(backStackEntry.arguments?.getString("highlight"))
+            }
             GestureSettingsScreen(
                 onNavigateBack = safePopBackStack,
-                settingsViewModel = settingsViewModel
+                settingsViewModel = settingsViewModel,
+                highlightSettingId = highlightId,
+                onHighlightConsumed = { highlightId = null }
             )
         }
 
@@ -884,13 +935,21 @@ fun AppNavigation(
             )
         }
 
-        composable("player_interface") {
+        composable(
+            route = "player_interface?highlight={highlight}",
+            arguments = listOf(navArgument("highlight") { nullable = true; defaultValue = null })
+        ) { backStackEntry ->
+            var highlightId by remember(backStackEntry) {
+                mutableStateOf(backStackEntry.arguments?.getString("highlight"))
+            }
             PlayerInterfaceSettingsScreen(
                 onNavigateBack = safePopBackStack,
                 onNavigateToControlEditor = {
                     navController.navigate("control_layout_editor") { launchSingleTop = true }
                 },
-                settingsViewModel = settingsViewModel
+                settingsViewModel = settingsViewModel,
+                highlightSettingId = highlightId,
+                onHighlightConsumed = { highlightId = null }
             )
         }
 

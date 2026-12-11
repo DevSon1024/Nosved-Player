@@ -37,7 +37,9 @@ import com.devson.nvplayer.viewmodel.SettingsViewModel
 @Composable
 fun LanguageSettingsScreen(
     onNavigateBack: () -> Unit,
-    settingsViewModel: SettingsViewModel
+    settingsViewModel: SettingsViewModel,
+    highlightSettingId: String? = null,
+    onHighlightConsumed: () -> Unit = {}
 ) {
     val defaultAudioLang by settingsViewModel.defaultAudioLang.collectAsStateWithLifecycle()
     val defaultSubtitleLang by settingsViewModel.defaultSubtitleLang.collectAsStateWithLifecycle()
@@ -90,7 +92,12 @@ fun LanguageSettingsScreen(
                         subtitle = "Automatically select this audio track when available",
                         currentSelection = defaultAudioLang,
                         onClear = { settingsViewModel.setDefaultAudioLang("") },
-                        onClick = { showAudioPicker = true }
+                        onClick = { showAudioPicker = true },
+                        modifier = Modifier.settingBlinkHighlight(
+                            isHighlighted = highlightSettingId == "lang_audio",
+                            cornerRadiusDp = 12.dp,
+                            onHighlightFinished = onHighlightConsumed
+                        )
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 72.dp),
@@ -102,7 +109,12 @@ fun LanguageSettingsScreen(
                         subtitle = "Select subtitle track or disable if language not available",
                         currentSelection = defaultSubtitleLang,
                         onClear = { settingsViewModel.setDefaultSubtitleLang("") },
-                        onClick = { showSubtitlePicker = true }
+                        onClick = { showSubtitlePicker = true },
+                        modifier = Modifier.settingBlinkHighlight(
+                            isHighlighted = highlightSettingId == "lang_subtitle",
+                            cornerRadiusDp = 12.dp,
+                            onHighlightFinished = onHighlightConsumed
+                        )
                     )
                 }
                 Spacer(Modifier.height(16.dp))
@@ -344,7 +356,8 @@ private fun LangPreferenceRow(
     subtitle: String,
     currentSelection: String,
     onClear: () -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val selectionLabel = if (currentSelection.isBlank()) {
         "None (Auto)"
@@ -357,7 +370,7 @@ private fun LangPreferenceRow(
     }
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),

@@ -32,7 +32,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PermissionsSettingsScreen(
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    highlightSettingId: String? = null,
+    onHighlightConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -100,7 +102,13 @@ fun PermissionsSettingsScreen(
             // Header Info Card
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .settingBlinkHighlight(
+                            isHighlighted = highlightSettingId == "perm_storage",
+                            cornerRadiusDp = 16.dp,
+                            onHighlightFinished = onHighlightConsumed
+                        ),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow

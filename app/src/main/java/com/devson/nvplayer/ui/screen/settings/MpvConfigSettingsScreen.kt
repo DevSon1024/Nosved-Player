@@ -35,7 +35,9 @@ import com.devson.nvplayer.viewmodel.SettingsViewModel
 fun MpvConfigSettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToHelp: () -> Unit,
-    settingsViewModel: SettingsViewModel = viewModel()
+    settingsViewModel: SettingsViewModel = viewModel(),
+    highlightSettingId: String? = null,
+    onHighlightConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val mpvConfigText by settingsViewModel.mpvConfigFlow.collectAsState()
@@ -99,7 +101,13 @@ fun MpvConfigSettingsScreen(
 
             // Warning Banner
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "mpv_conf_editor",
+                        cornerRadiusDp = 14.dp,
+                        onHighlightFinished = onHighlightConsumed
+                    ),
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.15f)

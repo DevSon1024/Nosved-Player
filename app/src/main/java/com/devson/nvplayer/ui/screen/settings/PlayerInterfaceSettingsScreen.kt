@@ -43,7 +43,9 @@ import com.devson.nvplayer.viewmodel.SettingsViewModel
 fun PlayerInterfaceSettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToControlEditor: () -> Unit = {},
-    settingsViewModel: SettingsViewModel = viewModel()
+    settingsViewModel: SettingsViewModel = viewModel(),
+    highlightSettingId: String? = null,
+    onHighlightConsumed: () -> Unit = {}
 ) {
     val playbackSettings by settingsViewModel.playbackSettings.collectAsState()
     val scrollState = rememberScrollState()
@@ -103,7 +105,11 @@ fun PlayerInterfaceSettingsScreen(
                     icon = Icons.Default.Dashboard,
                     title = "Custom Controls Layout",
                     subtitle = "Customize and reorder control buttons using an interactive player preview",
-                    onClick = onNavigateToControlEditor
+                    onClick = onNavigateToControlEditor,
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_control_layout_editor",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
             }
 
@@ -119,7 +125,11 @@ fun PlayerInterfaceSettingsScreen(
                         OrientationMode.PORTRAIT -> "Force Portrait Mode"
                         OrientationMode.AUTO -> "Auto-Rotate based on Sensor"
                     },
-                    onClick = { showOrientationDialog = true }
+                    onClick = { showOrientationDialog = true },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_orientation",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingClickableCard(
@@ -131,7 +141,11 @@ fun PlayerInterfaceSettingsScreen(
                         AspectMode.CROP -> "Crop and Zoom"
                         AspectMode.ORIGINAL -> "100% Original"
                     },
-                    onClick = { showScalingDialog = true }
+                    onClick = { showScalingDialog = true },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_aspect_ratio",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingClickableCard(
@@ -142,7 +156,11 @@ fun PlayerInterfaceSettingsScreen(
                         SoftButtonMode.SHOW -> "Always show navigation buttons"
                         SoftButtonMode.HIDE -> "Always hide (Immersive mode)"
                     },
-                    onClick = { showSoftButtonDialog = true }
+                    onClick = { showSoftButtonDialog = true },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_fullscreen",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingClickableCard(
@@ -157,7 +175,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Enable Show Up Next",
                     subtitle = "Tap the video title during playback to show the queue",
                     checked = playbackSettings.showUpNextQueue,
-                    onCheckedChange = { settingsViewModel.updateShowUpNextQueue(it) }
+                    onCheckedChange = { settingsViewModel.updateShowUpNextQueue(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_up_next_queue",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
             }
 
@@ -172,7 +194,11 @@ fun PlayerInterfaceSettingsScreen(
                         "large" -> "Large (Spacious)"
                         else -> "Medium (Default)"
                     },
-                    onClick = { showIconSizeDialog = true }
+                    onClick = { showIconSizeDialog = true },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_control_icon_size",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingClickableCard(
@@ -183,7 +209,11 @@ fun PlayerInterfaceSettingsScreen(
                         "thick" -> "Thick"
                         else -> "Standard"
                     },
-                    onClick = { showSeekBarStyleDialog = true }
+                    onClick = { showSeekBarStyleDialog = true },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_seekbar_style",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingToggleCard(
@@ -191,7 +221,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Auto-play Next Video",
                     subtitle = "Automatically load and play next video in folder",
                     checked = playbackSettings.autoPlayEnabled,
-                    onCheckedChange = { settingsViewModel.updateAutoPlayEnabled(it) }
+                    onCheckedChange = { settingsViewModel.updateAutoPlayEnabled(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_autoplay",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingToggleCard(
@@ -207,7 +241,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Show Skip Prev/Next Buttons",
                     subtitle = "Show previous/next chapter skip buttons in player controls",
                     checked = playbackSettings.showNextPrevButtons,
-                    onCheckedChange = { settingsViewModel.updateShowNextPrevButtons(it) }
+                    onCheckedChange = { settingsViewModel.updateShowNextPrevButtons(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_next_prev",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
             }
 
@@ -219,7 +257,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = stringResource(R.string.ambient_mode),
                     subtitle = stringResource(R.string.ambient_mode_warning),
                     checked = playbackSettings.isAmbientModeEnabled,
-                    onCheckedChange = { settingsViewModel.updateIsAmbientModeEnabled(it) }
+                    onCheckedChange = { settingsViewModel.updateIsAmbientModeEnabled(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_ambient_mode",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 if (playbackSettings.isAmbientModeEnabled) {
@@ -317,7 +359,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Show Remaining Time",
                     subtitle = "Display remaining time instead of total duration",
                     checked = playbackSettings.showRemainingTime,
-                    onCheckedChange = { settingsViewModel.updateShowRemainingTime(it) }
+                    onCheckedChange = { settingsViewModel.updateShowRemainingTime(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_remaining_time",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingToggleCard(
@@ -325,7 +371,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Show Battery & Clock Overlay",
                     subtitle = "Display battery status and device clock on control bar",
                     checked = playbackSettings.showBatteryClockOverlay,
-                    onCheckedChange = { settingsViewModel.updateShowBatteryClockOverlay(it) }
+                    onCheckedChange = { settingsViewModel.updateShowBatteryClockOverlay(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_battery_clock",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingToggleCard(
@@ -333,7 +383,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Statistics & Diagnostics Overlay",
                     subtitle = "Display real-time stream codecs, decoders, bitrate, and playback health",
                     checked = playbackSettings.showStatsOverlay,
-                    onCheckedChange = { settingsViewModel.updateShowStatsOverlay(it) }
+                    onCheckedChange = { settingsViewModel.updateShowStatsOverlay(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_stats_overlay",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingToggleCard(
@@ -341,7 +395,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Controls Backdrop Dimming",
                     subtitle = "Show top and bottom black fade behind player controls",
                     checked = playbackSettings.showControlGradients,
-                    onCheckedChange = { settingsViewModel.updateShowControlGradients(it) }
+                    onCheckedChange = { settingsViewModel.updateShowControlGradients(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_control_gradients",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingToggleCard(
@@ -349,7 +407,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Seekbar Thumbnail Preview",
                     subtitle = "Show floating frame previews while scrubbing instead of live seeking (local videos)",
                     checked = playbackSettings.isSeekThumbnailEnabled,
-                    onCheckedChange = { settingsViewModel.updateIsSeekThumbnailEnabled(it) }
+                    onCheckedChange = { settingsViewModel.updateIsSeekThumbnailEnabled(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_seek_thumbnail",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
             }
 
@@ -361,7 +423,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Save Brightness Level",
                     subtitle = "Save and restore custom brightness across playback sessions instead of matching device brightness",
                     checked = playbackSettings.saveBrightnessLevel,
-                    onCheckedChange = { settingsViewModel.updateSaveBrightnessLevel(it) }
+                    onCheckedChange = { settingsViewModel.updateSaveBrightnessLevel(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_save_brightness",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingToggleCard(
@@ -369,7 +435,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Pause on Obstruction",
                     subtitle = "Pause video playback automatically if screen is covered",
                     checked = playbackSettings.pauseWhenObstructed,
-                    onCheckedChange = { settingsViewModel.updatePauseWhenObstructed(it) }
+                    onCheckedChange = { settingsViewModel.updatePauseWhenObstructed(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_pause_obstructed",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingToggleCard(
@@ -377,7 +447,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Keep Screen Awake Always",
                     subtitle = "Prevent screen from turning off when playback is paused or active",
                     checked = playbackSettings.keepAwakeAlways,
-                    onCheckedChange = { settingsViewModel.updateKeepAwakeAlways(it) }
+                    onCheckedChange = { settingsViewModel.updateKeepAwakeAlways(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_keep_awake",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingToggleCard(
@@ -385,7 +459,11 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Background Playback",
                     subtitle = "Continue playing audio in background when exiting the player",
                     checked = playbackSettings.backgroundPlayEnabled,
-                    onCheckedChange = { settingsViewModel.updateBackgroundPlayEnabled(it) }
+                    onCheckedChange = { settingsViewModel.updateBackgroundPlayEnabled(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "pi_background_play",
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
             }
 

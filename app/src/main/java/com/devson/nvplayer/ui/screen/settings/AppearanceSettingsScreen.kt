@@ -55,7 +55,9 @@ import kotlin.math.roundToInt
 @Composable
 fun AppearanceSettingsScreen(
     onNavigateBack: () -> Unit,
-    settingsViewModel: SettingsViewModel = viewModel()
+    settingsViewModel: SettingsViewModel = viewModel(),
+    highlightSettingId: String? = null,
+    onHighlightConsumed: () -> Unit = {}
 ) {
     val isDark        by settingsViewModel.isDarkTheme.collectAsState()
     val dynamicColor  by settingsViewModel.dynamicColor.collectAsState()
@@ -165,7 +167,13 @@ fun AppearanceSettingsScreen(
             ColorPreviewStrip()
 
             // COLOUR PALETTE section
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.settingBlinkHighlight(
+                    isHighlighted = highlightSettingId == "appearance_palette",
+                    onHighlightFinished = onHighlightConsumed
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 AppearanceSectionLabel(stringResource(R.string.appearance_colour_palette))
                 PalettePickerGrid(
                     selected    = selectedPalette,
@@ -182,6 +190,11 @@ fun AppearanceSettingsScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .settingBlinkHighlight(
+                            isHighlighted = highlightSettingId == "appearance_theme_mode",
+                            cornerRadiusDp = 12.dp,
+                            onHighlightFinished = onHighlightConsumed
+                        )
                         .border(
                             BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                             RoundedCornerShape(12.dp)
@@ -242,7 +255,12 @@ fun AppearanceSettingsScreen(
                         title     = stringResource(R.string.appearance_dynamic_colour),
                         subtitle  = stringResource(R.string.appearance_dynamic_colour_desc),
                         checked   = dynamicColor,
-                        onCheckedChange = { settingsViewModel.setDynamicColor(it) }
+                        onCheckedChange = { settingsViewModel.setDynamicColor(it) },
+                        modifier  = Modifier.settingBlinkHighlight(
+                            isHighlighted = highlightSettingId == "appearance_dynamic_color",
+                            cornerRadiusDp = 12.dp,
+                            onHighlightFinished = onHighlightConsumed
+                        )
                     )
                 }
 
@@ -252,7 +270,12 @@ fun AppearanceSettingsScreen(
                         title     = "AMOLED Theme",
                         subtitle  = "Pure black background for dark mode",
                         checked   = isAmoledTheme,
-                        onCheckedChange = { settingsViewModel.setAmoledTheme(it) }
+                        onCheckedChange = { settingsViewModel.setAmoledTheme(it) },
+                        modifier  = Modifier.settingBlinkHighlight(
+                            isHighlighted = highlightSettingId == "appearance_amoled",
+                            cornerRadiusDp = 12.dp,
+                            onHighlightFinished = onHighlightConsumed
+                        )
                     )
                 }
 
@@ -269,7 +292,12 @@ fun AppearanceSettingsScreen(
                     title     = "Liquid Glass Navigation Bar",
                     subtitle  = "Blur backdrop and semi-transparent glass capsule (disable for solid color)",
                     checked   = isLiquidGlassEnabled,
-                    onCheckedChange = { settingsViewModel.setLiquidGlassEnabled(it) }
+                    onCheckedChange = { settingsViewModel.setLiquidGlassEnabled(it) },
+                    modifier  = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "appearance_liquid_glass",
+                        cornerRadiusDp = 12.dp,
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
             }
 
@@ -372,7 +400,12 @@ fun AppearanceSettingsScreen(
                     title = "Show Video Thumbnails",
                     subtitle = "Display generated thumbnails in video lists and folders",
                     checked = viewSettingsVal.showThumbnail,
-                    onCheckedChange = { settingsViewModel.updateShowThumbnail(it) }
+                    onCheckedChange = { settingsViewModel.updateShowThumbnail(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "appearance_thumbnails",
+                        cornerRadiusDp = 12.dp,
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 if (viewSettingsVal.showThumbnail) {
@@ -380,7 +413,12 @@ fun AppearanceSettingsScreen(
                         icon = Icons.Default.Tune,
                         title = "Thumbnail Strategy",
                         subtitle = viewSettingsVal.thumbnailMode.displayName,
-                        onClick = { showModeDialog = true }
+                        onClick = { showModeDialog = true },
+                        modifier = Modifier.settingBlinkHighlight(
+                            isHighlighted = highlightSettingId == "appearance_thumbnail_strategy",
+                            cornerRadiusDp = 12.dp,
+                            onHighlightFinished = onHighlightConsumed
+                        )
                     )
 
                     if (viewSettingsVal.thumbnailMode == ThumbnailMode.FRAME_AT_POSITION) {
@@ -435,7 +473,12 @@ fun AppearanceSettingsScreen(
                     icon = Icons.Default.DeleteSweep,
                     title = "Clear Thumbnail Cache",
                     subtitle = "Delete all cached video thumbnails from storage",
-                    onClick = { showClearConfirmDialog = true }
+                    onClick = { showClearConfirmDialog = true },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "appearance_clear_cache",
+                        cornerRadiusDp = 12.dp,
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 if (showModeDialog) {

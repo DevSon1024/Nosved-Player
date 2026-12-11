@@ -43,7 +43,9 @@ import kotlin.math.roundToInt
 @Composable
 fun GestureSettingsScreen(
     onNavigateBack: () -> Unit,
-    settingsViewModel: SettingsViewModel = viewModel()
+    settingsViewModel: SettingsViewModel = viewModel(),
+    highlightSettingId: String? = null,
+    onHighlightConsumed: () -> Unit = {}
 ) {
     val playbackSettings by settingsViewModel.playbackSettings.collectAsState()
     val scrollState = rememberScrollState()
@@ -128,7 +130,12 @@ fun GestureSettingsScreen(
                     sliderValueRange = 2f..400f,
                     sliderValueFormatter = { "${it.toInt()}s/cm" },
                     onSliderValueChange = { settingsViewModel.updateSeekSpeedSecPerCm(it.toInt()) },
-                    onSliderReset = { settingsViewModel.updateSeekSpeedSecPerCm(10) }
+                    onSliderReset = { settingsViewModel.updateSeekSpeedSecPerCm(10) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "gesture_seek",
+                        cornerRadiusDp = 14.dp,
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 GestureToggleCardWithSlider(
@@ -142,7 +149,12 @@ fun GestureSettingsScreen(
                     sliderDefaultValue = 0.5f,
                     sliderValueRange = 0.1f..1.0f,
                     onSliderValueChange = { settingsViewModel.updateVolumeSensitivity(it) },
-                    onSliderReset = { settingsViewModel.updateVolumeSensitivity(0.5f) }
+                    onSliderReset = { settingsViewModel.updateVolumeSensitivity(0.5f) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "gesture_volume",
+                        cornerRadiusDp = 14.dp,
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 GestureToggleCardWithSlider(
@@ -156,7 +168,12 @@ fun GestureSettingsScreen(
                     sliderDefaultValue = 0.5f,
                     sliderValueRange = 0.1f..1.0f,
                     onSliderValueChange = { settingsViewModel.updateBrightnessSensitivity(it) },
-                    onSliderReset = { settingsViewModel.updateBrightnessSensitivity(0.5f) }
+                    onSliderReset = { settingsViewModel.updateBrightnessSensitivity(0.5f) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "gesture_brightness",
+                        cornerRadiusDp = 14.dp,
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
             }
 
@@ -174,7 +191,12 @@ fun GestureSettingsScreen(
                         DoubleTapAction.REWIND -> "Rewind Only"
                         DoubleTapAction.NONE -> "No Action"
                     },
-                    onClick = { showDoubleTapDialog = true }
+                    onClick = { showDoubleTapDialog = true },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "gesture_double_tap",
+                        cornerRadiusDp = 14.dp,
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingClickableCard(
@@ -186,7 +208,14 @@ fun GestureSettingsScreen(
 
                 // Press & Hold Acceleration (Double slider card)
                 Card(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .settingBlinkHighlight(
+                            isHighlighted = highlightSettingId == "gesture_long_press",
+                            cornerRadiusDp = 14.dp,
+                            onHighlightFinished = onHighlightConsumed
+                        )
+                        .clip(RoundedCornerShape(14.dp))
                         .border(
                             BorderStroke(
                                 1.dp,
@@ -291,7 +320,12 @@ fun GestureSettingsScreen(
                     title = "Show 10s Seek Buttons",
                     subtitle = "Display quick rewind/forward buttons in controls overlay",
                     checked = playbackSettings.showSeekButtons,
-                    onCheckedChange = { settingsViewModel.updateShowSeekButtons(it) }
+                    onCheckedChange = { settingsViewModel.updateShowSeekButtons(it) },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "gesture_seek_buttons",
+                        cornerRadiusDp = 14.dp,
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 if (playbackSettings.showSeekButtons) {
@@ -319,7 +353,12 @@ fun GestureSettingsScreen(
                         MultiFingerAction.SCREENSHOT -> "Take Screenshot"
                         MultiFingerAction.PINCH_ZOOM -> "Pinch to Zoom"
                     },
-                    onClick = { showTwoFingerActionDialog = true }
+                    onClick = { showTwoFingerActionDialog = true },
+                    modifier = Modifier.settingBlinkHighlight(
+                        isHighlighted = highlightSettingId == "gesture_multi_finger",
+                        cornerRadiusDp = 14.dp,
+                        onHighlightFinished = onHighlightConsumed
+                    )
                 )
 
                 SettingClickableCard(
@@ -613,10 +652,11 @@ private fun GestureToggleCardWithSlider(
     sliderSteps: Int = 0,
     sliderValueFormatter: (Float) -> String = { "${(it * 100).roundToInt()}%" },
     onSliderValueChange: (Float) -> Unit,
-    onSliderReset: (() -> Unit)? = null
+    onSliderReset: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
             .border(
                 BorderStroke(
                     1.dp,
