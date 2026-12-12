@@ -171,6 +171,7 @@ fun PlayerControlsOverlay(
             onEnhanceClick = onShowEnhanceSheet,
             onShowChapters = onShowChaptersSheet,
             hasChapters = effectiveChapters.isNotEmpty(),
+            chapters = effectiveChapters,
             currentDecoder = effectiveCurrentDecoder,
             onShowDecoder = onShowDecoderSheet,
             onCycleSubtitle = onShowSubtitleSheet,

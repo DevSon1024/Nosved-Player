@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devson.nvplayer.player.model.AspectMode
+import com.devson.nvplayer.player.model.ChapterInfo
 import com.devson.nvplayer.player.model.HdrType
 import com.devson.nvplayer.ui.common.icons.AspectIcons
 import kotlinx.coroutines.Job
@@ -217,6 +218,7 @@ fun PlayerControls(
     fileSizeLabel: String? = null,
     hdrType: HdrType = HdrType.NONE,
     seekPreviewStateFlow: StateFlow<SeekPreviewState>? = null,
+    chapters: List<ChapterInfo> = emptyList(),
     onScrubStart: ((Long) -> Unit)? = null,
     onScrubUpdate: ((Long, Float) -> Unit)? = null,
     onScrubEnd: ((Long) -> Unit)? = null,
@@ -503,6 +505,7 @@ fun PlayerControls(
                     onDraggingChanged = onDraggingChanged,
                     onSeek = onSeek,
                     seekPreviewStateFlow = seekPreviewStateFlow,
+                    chapters = chapters,
                     onScrubStart = onScrubStart,
                     onScrubUpdate = onScrubUpdate,
                     onScrubEnd = onScrubEnd,
@@ -632,6 +635,7 @@ fun PlayerControls(
                     onDraggingChanged = onDraggingChanged,
                     onSeek = onSeek,
                     seekPreviewStateFlow = seekPreviewStateFlow,
+                    chapters = chapters,
                     onScrubStart = onScrubStart,
                     onScrubUpdate = onScrubUpdate,
                     onScrubEnd = onScrubEnd,
@@ -786,6 +790,7 @@ private fun PortraitTimelineBar(
     onDraggingChanged: (Boolean) -> Unit,
     onSeek: (Long, Boolean) -> Unit,
     seekPreviewStateFlow: StateFlow<SeekPreviewState>? = null,
+    chapters: List<ChapterInfo> = emptyList(),
     onScrubStart: ((Long) -> Unit)? = null,
     onScrubUpdate: ((Long, Float) -> Unit)? = null,
     onScrubEnd: ((Long) -> Unit)? = null,
@@ -954,6 +959,8 @@ private fun PortraitTimelineBar(
                     trackedPosition = tappedPos
                     onSeekTap?.invoke(tappedPos)
                 },
+                chapters = chapters,
+                durationMs = duration,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -977,6 +984,7 @@ private fun LandscapeTimelineBar(
     onDraggingChanged: (Boolean) -> Unit,
     onSeek: (Long, Boolean) -> Unit,
     seekPreviewStateFlow: StateFlow<SeekPreviewState>? = null,
+    chapters: List<ChapterInfo> = emptyList(),
     onScrubStart: ((Long) -> Unit)? = null,
     onScrubUpdate: ((Long, Float) -> Unit)? = null,
     onScrubEnd: ((Long) -> Unit)? = null,
@@ -1108,6 +1116,8 @@ private fun LandscapeTimelineBar(
                         trackedPosition = tappedPos
                         onSeekTap?.invoke(tappedPos)
                     },
+                    chapters = chapters,
+                    durationMs = duration,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)

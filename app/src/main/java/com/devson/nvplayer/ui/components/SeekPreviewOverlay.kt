@@ -35,6 +35,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,7 +62,8 @@ fun SeekPreviewOverlay(
     ) {
         val thumb = state.thumbnail
         val hasThumbnail = state.showThumbnailBox && thumb != null && !thumb.isRecycled
-        val cardWidthDp = if (hasThumbnail) 160.dp else 132.dp
+        val hasChapterTitle = !state.chapterTitle.isNullOrBlank()
+        val cardWidthDp = if (hasThumbnail || hasChapterTitle) 160.dp else 132.dp
         val density = LocalDensity.current
 
         BoxWithConstraints(
@@ -133,6 +135,19 @@ fun SeekPreviewOverlay(
                         fontFamily = FontFamily.Monospace,
                         maxLines = 1,
                         softWrap = false
+                    )
+                }
+
+                val chTitle = state.chapterTitle
+                if (!chTitle.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = chTitle,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

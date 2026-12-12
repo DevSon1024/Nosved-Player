@@ -414,6 +414,10 @@ class PlayerViewModel(
         }
     }
 
+    private fun resolveChapterTitle(positionMs: Long): String? {
+        return chapters.value.lastOrNull { it.timeMs <= positionMs }?.title?.takeIf { it.isNotBlank() }
+    }
+
     fun onSeekDragStart(currentPositionMs: Long) {
         pendingSeekTimeoutJob?.cancel()
         pendingSeekTimeoutJob = null
@@ -446,7 +450,8 @@ class PlayerViewModel(
             deltaMs = 0L,
             thumbFraction = startFraction,
             thumbnail = cached,
-            showThumbnailBox = showThumb
+            showThumbnailBox = showThumb,
+            chapterTitle = resolveChapterTitle(currentPositionMs)
         )
     }
 
@@ -484,7 +489,8 @@ class PlayerViewModel(
             deltaMs = clampedPos - dragStartPositionMs,
             thumbFraction = clampedFraction,
             thumbnail = cached ?: previousThumb,
-            showThumbnailBox = showThumb
+            showThumbnailBox = showThumb,
+            chapterTitle = resolveChapterTitle(clampedPos)
         )
     }
 

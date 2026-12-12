@@ -10,5 +10,6 @@ data class SeekPreviewState(
     val deltaMs: Long = 0L,
     val thumbFraction: Float = 0f,
     val thumbnail: Bitmap? = null,
-    val showThumbnailBox: Boolean = false
+    val showThumbnailBox: Boolean = false,
+    val chapterTitle: String? = null
 )

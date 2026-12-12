@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,14 +33,49 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.devson.nvplayer.player.engine.SeekbarState
+import com.devson.nvplayer.player.model.ChapterInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+@Immutable
+private data class ChapterMarker(
+    val index: Int,
+    val timeMs: Long,
+    val fraction: Float
+)
+
+private fun DrawScope.drawChapterMarkers(
+    markers: List<ChapterMarker>,
+    totalWidth: Float,
+    centerY: Float,
+    tickHeightPx: Float,
+    color: Color
+) {
+    if (markers.isEmpty() || totalWidth <= 0f) return
+    val halfH = tickHeightPx / 2f
+    val strokeW = 2.dp.toPx()
+    markers.forEach { marker ->
+        val x = (totalWidth * marker.fraction).coerceIn(strokeW, totalWidth - strokeW)
+        drawLine(
+            color = color,
+            start = Offset(x, centerY - halfH),
+            end = Offset(x, centerY + halfH),
+            strokeWidth = strokeW,
+            cap = StrokeCap.Round
+        )
+    }
+}
 
 private fun calculateSeekbarProgress(position: Float, duration: Float): Float {
     return if (duration <= 1f) 0f else (position / duration).coerceIn(0f, 1f)
@@ -61,6 +98,9 @@ fun CustomSeekbar(
     onScrubEnd: ((Long) -> Unit)? = null,
     onScrubCancel: (() -> Unit)? = null,
     onSeekTap: ((Long) -> Unit)? = null,
+    chapters: List<ChapterInfo> = emptyList(),
+    durationMs: Long = duration.toLong(),
+    showChapterMarkers: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val isLoaded = seekbarState?.isMediaLoaded ?: true
@@ -106,15 +146,52 @@ fun CustomSeekbar(
     }
 
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val snapThresholdPx = remember(density) { with(density) { 14.dp.toPx() } }
+
+    val effectiveDurationMs = if (durationMs > 0L) durationMs else effectiveDuration.toLong()
+    val chapterMarkers = remember(chapters, effectiveDurationMs, showChapterMarkers) {
+        if (!showChapterMarkers || chapters.isEmpty() || effectiveDurationMs <= 0L) {
+            emptyList()
+        } else {
+            chapters.mapNotNull { ch ->
+                if (ch.timeMs <= 500L || ch.timeMs >= effectiveDurationMs) {
+                    null
+                } else {
+                    ChapterMarker(
+                        index = ch.index,
+                        timeMs = ch.timeMs,
+                        fraction = (ch.timeMs.toFloat() / effectiveDurationMs.toFloat()).coerceIn(0f, 1f)
+                    )
+                }
+            }
+        }
+    }
+    var lastCrossedChapterIndex by remember { mutableIntStateOf(-1) }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
-            .pointerInput(safeDuration, hasValidDuration) {
+            .pointerInput(safeDuration, hasValidDuration, chapterMarkers) {
                 if (!hasValidDuration) return@pointerInput
                 detectTapGestures { offset ->
-                    val targetPos = ((offset.x / size.width) * safeDuration).coerceIn(0f, safeDuration)
+                    val widthF = size.width.toFloat().coerceAtLeast(1f)
+                    val tapX = offset.x.coerceIn(0f, widthF)
+                    val snappedMarker = chapterMarkers.minByOrNull { marker ->
+                        abs(tapX - marker.fraction * widthF)
+                    }?.takeIf { marker ->
+                        abs(tapX - marker.fraction * widthF) <= snapThresholdPx
+                    }
+
+                    val targetPos = if (snappedMarker != null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        snappedMarker.timeMs.toFloat().coerceIn(0f, safeDuration)
+                    } else {
+                        ((tapX / widthF) * safeDuration).coerceIn(0f, safeDuration)
+                    }
+
                     latestInteractionPos = targetPos
                     isScrubbing = true
                     onDraggingChanged(true)
@@ -129,13 +206,18 @@ fun CustomSeekbar(
                     }
                 }
             }
-            .pointerInput(safeDuration, hasValidDuration) {
+            .pointerInput(safeDuration, hasValidDuration, chapters) {
                 if (!hasValidDuration) return@pointerInput
                 detectDragGestures(
                     onDragStart = { offset ->
                         val fraction = (offset.x / size.width).coerceIn(0f, 1f)
                         val targetPos = (fraction * safeDuration).coerceIn(0f, safeDuration)
                         val startPos = currentPositionProvider().toLong()
+                        lastCrossedChapterIndex = if (showChapterMarkers && chapters.isNotEmpty()) {
+                            chapters.lastOrNull { it.timeMs <= targetPos.toLong() }?.index ?: -1
+                        } else {
+                            -1
+                        }
                         latestInteractionPos = targetPos
                         isScrubbing = true
                         onDraggingChanged(true)
@@ -146,6 +228,7 @@ fun CustomSeekbar(
                         }
                     },
                     onDragEnd = {
+                        lastCrossedChapterIndex = -1
                         val finalPos = latestInteractionPos.coerceIn(0f, safeDuration)
                         if (onScrubEnd != null) {
                             onScrubEnd.invoke(finalPos.toLong())
@@ -158,6 +241,7 @@ fun CustomSeekbar(
                         }
                     },
                     onDragCancel = {
+                        lastCrossedChapterIndex = -1
                         if (onScrubCancel != null) {
                             onScrubCancel.invoke()
                         } else {
@@ -173,6 +257,13 @@ fun CustomSeekbar(
                     change.consume()
                     val fraction = (change.position.x / size.width).coerceIn(0f, 1f)
                     val targetPos = (fraction * safeDuration).coerceIn(0f, safeDuration)
+                    if (showChapterMarkers && chapters.isNotEmpty()) {
+                        val currentChapterIdx = chapters.lastOrNull { it.timeMs <= targetPos.toLong() }?.index ?: -1
+                        if (currentChapterIdx != lastCrossedChapterIndex && lastCrossedChapterIndex != -1) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        lastCrossedChapterIndex = currentChapterIdx
+                    }
                     latestInteractionPos = targetPos
                     onScrubUpdate?.invoke(targetPos.toLong(), fraction)
                     if (onScrubEnd == null) {
@@ -190,7 +281,8 @@ fun CustomSeekbar(
                     isPaused = isPaused,
                     isScrubbing = isScrubbing,
                     bufferedDurationProvider = currentBufferedDurationProvider,
-                    primaryColor = primaryColor
+                    primaryColor = primaryColor,
+                    chapterMarkers = chapterMarkers
                 )
             }
             "thick" -> {
@@ -201,7 +293,8 @@ fun CustomSeekbar(
                     isScrubbing = isScrubbing,
                     isThick = true,
                     bufferedDurationProvider = currentBufferedDurationProvider,
-                    primaryColor = primaryColor
+                    primaryColor = primaryColor,
+                    chapterMarkers = chapterMarkers
                 )
             }
             "slim" -> {
@@ -211,7 +304,8 @@ fun CustomSeekbar(
                     isPaused = isPaused,
                     isScrubbing = isScrubbing,
                     bufferedDurationProvider = currentBufferedDurationProvider,
-                    primaryColor = primaryColor
+                    primaryColor = primaryColor,
+                    chapterMarkers = chapterMarkers
                 )
             }
             else -> {
@@ -222,7 +316,8 @@ fun CustomSeekbar(
                     isScrubbing = isScrubbing,
                     isThick = false,
                     bufferedDurationProvider = currentBufferedDurationProvider,
-                    primaryColor = primaryColor
+                    primaryColor = primaryColor,
+                    chapterMarkers = chapterMarkers
                 )
             }
         }
@@ -236,7 +331,8 @@ private fun SquigglySeekbarCanvas(
     isPaused: Boolean,
     isScrubbing: Boolean,
     bufferedDurationProvider: () -> Float,
-    primaryColor: Color
+    primaryColor: Color,
+    chapterMarkers: List<ChapterMarker> = emptyList()
 ) {
     var phaseOffset by remember { mutableFloatStateOf(0f) }
     var heightFraction by remember { mutableFloatStateOf(1f) }
@@ -350,6 +446,14 @@ private fun SquigglySeekbarCanvas(
             center = Offset(0f, centerY + startAmp * lineAmplitude * heightFraction)
         )
 
+        drawChapterMarkers(
+            markers = chapterMarkers,
+            totalWidth = totalWidth,
+            centerY = centerY,
+            tickHeightPx = strokeWidth + 4.dp.toPx(),
+            color = Color.White.copy(alpha = 0.85f)
+        )
+
         // Vertical thumb bar
         val barHalfHeight = (lineAmplitude + strokeWidth) * thumbVisibility
         val barWidth = 5.dp.toPx()
@@ -373,7 +477,8 @@ private fun StandardOrThickSeekbarCanvas(
     isScrubbing: Boolean,
     isThick: Boolean,
     bufferedDurationProvider: () -> Float,
-    primaryColor: Color
+    primaryColor: Color,
+    chapterMarkers: List<ChapterMarker> = emptyList()
 ) {
     var seekbarTick by remember { mutableLongStateOf(0L) }
 
@@ -451,6 +556,13 @@ private fun StandardOrThickSeekbarCanvas(
                     cornerRadius = CornerRadius(outerRadius)
                 )
             }
+            drawChapterMarkers(
+                markers = chapterMarkers,
+                totalWidth = totalWidth,
+                centerY = centerY,
+                tickHeightPx = trackHeight + 3.dp.toPx(),
+                color = Color.White.copy(alpha = 0.85f)
+            )
             drawRoundRect(
                 color = Color.White,
                 topLeft = Offset(thumbLeft, centerY - thumbH / 2f),
@@ -495,6 +607,14 @@ private fun StandardOrThickSeekbarCanvas(
                 )
             }
 
+            drawChapterMarkers(
+                markers = chapterMarkers,
+                totalWidth = totalWidth,
+                centerY = centerY,
+                tickHeightPx = trackHeight + 3.dp.toPx(),
+                color = Color.White.copy(alpha = 0.85f)
+            )
+
             // 4. Vertical White Pill Thumb (RoundedCornerShape 50)
             drawRoundRect(
                 color = Color.White,
@@ -513,7 +633,8 @@ private fun SlimSeekbarCanvas(
     isPaused: Boolean,
     isScrubbing: Boolean,
     bufferedDurationProvider: () -> Float,
-    primaryColor: Color
+    primaryColor: Color,
+    chapterMarkers: List<ChapterMarker> = emptyList()
 ) {
     var seekbarTick by remember { mutableLongStateOf(0L) }
     LaunchedEffect(isPaused, isScrubbing) {
@@ -575,5 +696,13 @@ private fun SlimSeekbarCanvas(
         if (playedPx > 0f) {
             drawSegment(0f, playedPx, primaryColor)
         }
+
+        drawChapterMarkers(
+            markers = chapterMarkers,
+            totalWidth = totalWidth,
+            centerY = centerY,
+            tickHeightPx = height + 3.dp.toPx(),
+            color = Color.White.copy(alpha = 0.85f)
+        )
     }
 }
