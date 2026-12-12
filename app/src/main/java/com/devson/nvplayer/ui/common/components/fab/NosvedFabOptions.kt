@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -317,6 +318,7 @@ private fun LastPlayedPreviewCard(
             .clip(PreviewCardShape)
             .clickable(
                 interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 onClick = onClick
             )
             .semantics(mergeDescendants = true) {
