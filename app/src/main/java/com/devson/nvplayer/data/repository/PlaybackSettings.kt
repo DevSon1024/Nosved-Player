@@ -7,7 +7,7 @@ import com.devson.nvplayer.domain.model.LayoutMode
 import androidx.compose.runtime.Immutable
 
 enum class OrientationMode {
-    SYSTEM_DEFAULT, LANDSCAPE, PORTRAIT, AUTO
+    SYSTEM_DEFAULT, VIDEO_BASED, LANDSCAPE, PORTRAIT, AUTO
 }
 
 enum class FullScreenMode {
@@ -70,6 +70,9 @@ data class PlaybackSettings(
     val doubleTapAction: DoubleTapAction = DoubleTapAction.BOTH,
     val subtitleTextSizeScale: Float = 1.0f,
     val subtitleBgStyle: Int = 1,
+    val subtitleBgCornerRadiusDp: Float = 8f,
+    val subtitleBgHorizontalPaddingDp: Float = 12f,
+    val subtitleBgVerticalPaddingDp: Float = 4f,
     val subtitleDelayMs: Long = 0L,
     val subtitleVerticalOffset: Float = 0f,
     val subtitleGesturesEnabled: Boolean = true,

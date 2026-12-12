@@ -48,6 +48,7 @@ import com.devson.nvplayer.player.model.HdrType
 import com.devson.nvplayer.player.model.TrackInfo
 import com.devson.nvplayer.player.service.MediaPlaybackService
 import com.devson.nvplayer.player.state.PreFetchedVideoMetadata
+import com.devson.nvplayer.ui.common.ComposeSubtitleOverlay
 import com.devson.nvplayer.ui.screen.player.LockedControlsOverlay
 import com.devson.nvplayer.ui.screen.player.PlayerControlsOverlay
 import com.devson.nvplayer.ui.screen.player.PlayerErrorOverlay
@@ -494,59 +495,48 @@ fun PlayerScreen(
         } catch (_: Exception) {}
     }
 
-    LaunchedEffect(videoWidth, videoHeight, videoRotation, preFetchedMetadata, playbackSettings.orientationMode) {
-        if (playbackSettings.orientationMode == OrientationMode.SYSTEM_DEFAULT &&
-            preFetchedMetadata == null && (videoWidth <= 0L || videoHeight <= 0L)
-        ) {
-            return@LaunchedEffect
-        }
+    var lastAppliedAutoOrientation by remember(currentUri, playbackSettings.orientationMode) {
+        mutableStateOf<Int?>(null)
+    }
+
+    LaunchedEffect(currentUri, videoWidth, videoHeight, videoRotation, playbackSettings.orientationMode) {
         var currentContext = context
         while (currentContext is ContextWrapper) {
             if (currentContext is Activity) {
-                when (playbackSettings.orientationMode) {
-                    OrientationMode.LANDSCAPE,
-                    OrientationMode.AUTO -> {
-                        val target = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                        if (currentContext.requestedOrientation != target) {
-                            currentContext.requestedOrientation = target
-                        }
-                    }
-                    OrientationMode.PORTRAIT -> {
-                        val target = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                        if (currentContext.requestedOrientation != target) {
-                            currentContext.requestedOrientation = target
-                        }
-                    }
-                    OrientationMode.SYSTEM_DEFAULT -> {
-                        val meta = preFetchedMetadata
-                        if (meta != null && meta.width > 0 && meta.height > 0) {
-                            val isRotated = meta.rotation == 90 || meta.rotation == 270
-                            val displayWidth = if (isRotated) meta.height else meta.width
-                            val displayHeight = if (isRotated) meta.width else meta.height
-                            val target = if (displayWidth > displayHeight) {
-                                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                            } else {
-                                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                            }
-                            if (currentContext.requestedOrientation != target) {
-                                Log.d("PlayerScreen", "Setting orientation from pre-fetched metadata: target=$target")
-                                currentContext.requestedOrientation = target
-                            }
-                        } else if (videoWidth > 0 && videoHeight > 0) {
+                val prevAuto = lastAppliedAutoOrientation
+                if (prevAuto != null && currentContext.requestedOrientation != prevAuto) {
+                    return@LaunchedEffect
+                }
+
+                val target: Int? = when (playbackSettings.orientationMode) {
+                    OrientationMode.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    OrientationMode.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    OrientationMode.AUTO -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    OrientationMode.SYSTEM_DEFAULT -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    OrientationMode.VIDEO_BASED -> {
+                        if (videoWidth > 0 && videoHeight > 0) {
+                            // Wait briefly so video-params/w, h, and rotate settle together
+                            delay(50L)
                             val isRotated = videoRotation == 90L || videoRotation == 270L
-                            val displayWidth = if (isRotated) videoHeight else videoWidth
-                            val displayHeight = if (isRotated) videoWidth else videoHeight
-                            val target = if (displayWidth > displayHeight) {
-                                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                            val effectiveWidth = if (isRotated) videoHeight else videoWidth
+                            val effectiveHeight = if (isRotated) videoWidth else videoHeight
+                            if (effectiveHeight > effectiveWidth) {
+                                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
                             } else {
-                                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                             }
-                            if (currentContext.requestedOrientation != target) {
-                                Log.d("PlayerScreen", "Setting orientation from video dimensions: target=$target")
-                                currentContext.requestedOrientation = target
-                            }
+                        } else {
+                            null
                         }
                     }
+                }
+
+                if (target != null) {
+                    if (currentContext.requestedOrientation != target) {
+                        Log.d("PlayerScreen", "Applying orientation=${playbackSettings.orientationMode}, target=$target")
+                        currentContext.requestedOrientation = target
+                    }
+                    lastAppliedAutoOrientation = target
                 }
                 break
             }
@@ -674,6 +664,14 @@ fun PlayerScreen(
                     effectiveSubtitleTracks = effectiveSubtitleTracks,
                     activeViewModel = activeViewModel
                 )
+
+                if (activeViewModel != null && !isInPipMode) {
+                    HybridSubtitleOverlayHost(
+                        viewModel = activeViewModel,
+                        playbackSettings = playbackSettings,
+                        subtitleActions = subtitleActions
+                    )
+                }
 
                 if (!isInPipMode) {
                     PlayerControlsOverlay(
@@ -826,4 +824,31 @@ fun PlayerScreen(
             )
         }
     }
+}
+
+@Composable
+private fun HybridSubtitleOverlayHost(
+    viewModel: PlayerViewModel,
+    playbackSettings: PlaybackSettings,
+    subtitleActions: PlayerSubtitleActions
+) {
+    val isHybridActive by viewModel.isHybridSubtitleActive.collectAsStateWithLifecycle()
+    if (!isHybridActive) return
+
+    val subtitleText by viewModel.currentSubtitleText.collectAsStateWithLifecycle()
+    ComposeSubtitleOverlay(
+        subtitleText = subtitleText,
+        textSizeScale = playbackSettings.subtitleTextSizeScale,
+        bgStyle = playbackSettings.subtitleBgStyle,
+        cornerRadiusDp = playbackSettings.subtitleBgCornerRadiusDp,
+        horizontalPaddingDp = playbackSettings.subtitleBgHorizontalPaddingDp,
+        verticalPaddingDp = playbackSettings.subtitleBgVerticalPaddingDp,
+        subtitleFont = playbackSettings.subtitleFont,
+        isSubtitleBold = playbackSettings.isSubtitleBold,
+        isSubtitleGestureEnabled = playbackSettings.subtitleGesturesEnabled,
+        verticalOffsetFraction = playbackSettings.subtitleVerticalOffset,
+        onVerticalOffsetFractionChanged = subtitleActions.onUpdateSubtitleVerticalOffset,
+        onSeekNext = subtitleActions.onSeekNextSubtitle,
+        onSeekPrev = subtitleActions.onSeekPrevSubtitle
+    )
 }

@@ -121,6 +121,7 @@ fun PlayerInterfaceSettingsScreen(
                     title = "Screen Orientation",
                     subtitle = when (playbackSettings.orientationMode) {
                         OrientationMode.SYSTEM_DEFAULT -> "Follow System Setting"
+                        OrientationMode.VIDEO_BASED -> "Automatically play landscape videos in landscape and portrait videos in portrait"
                         OrientationMode.LANDSCAPE -> "Force Landscape Mode"
                         OrientationMode.PORTRAIT -> "Force Portrait Mode"
                         OrientationMode.AUTO -> "Auto-Rotate based on Sensor"
@@ -502,6 +503,7 @@ fun PlayerInterfaceSettingsScreen(
                             Text(
                                 text = when (mode) {
                                     OrientationMode.SYSTEM_DEFAULT -> "System Default"
+                                    OrientationMode.VIDEO_BASED -> "Match Video"
                                     OrientationMode.LANDSCAPE -> "Landscape Only"
                                     OrientationMode.PORTRAIT -> "Portrait Only"
                                     OrientationMode.AUTO -> "Sensor Auto-Rotate"

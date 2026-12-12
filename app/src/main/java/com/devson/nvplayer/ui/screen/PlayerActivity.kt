@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.net.Uri
@@ -181,6 +182,7 @@ open class PlayerActivity : FragmentActivity() {
         observePipActions()
 
         handleLaunchIntent(intent, isNewIntent = false)
+        applyInitialOrientation(intent)
 
         setContent {
             val isDark by settingsViewModel.isDarkTheme.collectAsStateWithLifecycle()
@@ -258,6 +260,9 @@ open class PlayerActivity : FragmentActivity() {
                             onUpdateForceAssSubtitleOverride = { settingsViewModel.updateForceAssSubtitleOverride(it) },
                             onUpdateSubtitleTextSizeScale = { settingsViewModel.updateSubtitleTextSizeScale(it) },
                             onUpdateSubtitleBgStyle = { settingsViewModel.updateSubtitleBgStyle(it) },
+                            onUpdateSubtitleBgCornerRadiusDp = { settingsViewModel.updateSubtitleBgCornerRadiusDp(it) },
+                            onUpdateSubtitleBgHorizontalPaddingDp = { settingsViewModel.updateSubtitleBgHorizontalPaddingDp(it) },
+                            onUpdateSubtitleBgVerticalPaddingDp = { settingsViewModel.updateSubtitleBgVerticalPaddingDp(it) },
                             onUpdateSubtitleDelay = { settingsViewModel.updateSubtitleDelay(it) },
                             onUpdateSubtitleVerticalOffset = { settingsViewModel.updateSubtitleVerticalOffset(it) },
                             onUpdateSubtitleGesturesEnabled = { settingsViewModel.updateSubtitleGesturesEnabled(it) }
@@ -337,6 +342,7 @@ open class PlayerActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleLaunchIntent(intent, isNewIntent = true)
+        applyInitialOrientation(intent)
     }
 
     private fun handleLaunchIntent(intent: Intent?, isNewIntent: Boolean) {
@@ -478,6 +484,24 @@ open class PlayerActivity : FragmentActivity() {
             systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    private fun applyInitialOrientation(launchIntent: Intent?) {
+        val mode = settingsViewModel.playbackSettings.value.orientationMode
+        val target = when (mode) {
+            com.devson.nvplayer.data.repository.OrientationMode.LANDSCAPE ->
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            com.devson.nvplayer.data.repository.OrientationMode.PORTRAIT ->
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            com.devson.nvplayer.data.repository.OrientationMode.AUTO ->
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            com.devson.nvplayer.data.repository.OrientationMode.SYSTEM_DEFAULT ->
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            com.devson.nvplayer.data.repository.OrientationMode.VIDEO_BASED -> null
+        }
+        if (target != null && requestedOrientation != target) {
+            requestedOrientation = target
         }
     }
 
@@ -649,12 +673,18 @@ open class PlayerActivity : FragmentActivity() {
             return
         }
         if (playerViewModelLazy.isInitialized()) {
+            if (!isChangingConfigurations) {
+                playerViewModel.savePlaybackProgress()
+            }
             playerViewModel.pause()
         }
     }
 
     override fun onStop() {
         super.onStop()
+        if (playerViewModelLazy.isInitialized() && !isChangingConfigurations) {
+            playerViewModel.savePlaybackProgress()
+        }
         val bgPlayEnabled = if (playerViewModelLazy.isInitialized()) {
             playerViewModel.playbackSettings.value.backgroundPlayEnabled
         } else {

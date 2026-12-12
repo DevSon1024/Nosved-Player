@@ -87,7 +87,10 @@ import com.devson.nvplayer.ui.screens.videolist.state.ExplorerItem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import com.devson.nvplayer.data.security.VaultSecurityManager
+import com.devson.nvplayer.player.PlaybackLaunchStore
 import com.devson.nvplayer.viewmodel.VaultGalleryViewModel
+import kotlinx.coroutines.flow.first
+import kotlin.math.abs
 import com.devson.nvplayer.ui.screen.tools.SubtitleExtractionBottomSheet
 import kotlin.collections.get
 
@@ -279,17 +282,21 @@ fun VideoListScreen(
         viewModel.setHistoryMap(historyMap)
     }
 
-    val lastClosedVideoUri by viewModel.lastClosedVideoUri.collectAsStateWithLifecycle()
+    val lastPlayedToken by PlaybackLaunchStore.lastPlayedFlow.collectAsStateWithLifecycle()
+    var lastScrolledToken by rememberSaveable { mutableLongStateOf(0L) }
+    var resumeTrigger by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(lastClosedVideoUri, selectedFolder, viewSettings.viewMode) {
-        val uri = lastClosedVideoUri ?: return@LaunchedEffect
-        if (!viewSettings.autoScrollToLastPlayed) {
-            viewModel.clearLastClosedVideoUri()
-            return@LaunchedEffect
-        }
-
-        // Only auto-scroll when a folder is open or when in ALL VIDEOS mode (never on folder list)
-        val targetVideos = when {
+    val activeVideosForAutoScroll = remember(
+        selectedFolder,
+        viewSettings.viewMode,
+        viewSettings.sortField,
+        viewSettings.sortDirection,
+        videosByFolder,
+        videosFlat,
+        explorerItems,
+        historyMap
+    ) {
+        when {
             selectedFolder != null -> {
                 val folderVideos = videosByFolder[selectedFolder] ?: emptyList()
                 folderVideos.applySort(viewSettings.sortField, viewSettings.sortDirection, historyMap)
@@ -297,32 +304,91 @@ fun VideoListScreen(
             viewSettings.viewMode == ViewMode.FILES -> {
                 videosFlat.applySort(viewSettings.sortField, viewSettings.sortDirection, historyMap)
             }
-            else -> {
-                // Folder list or other views: do not apply on folder at all
-                viewModel.clearLastClosedVideoUri()
-                return@LaunchedEffect
+            viewSettings.viewMode == ViewMode.FOLDERS -> {
+                val folders = explorerItems.filterIsInstance<ExplorerItem.FolderItem>().map { it.folder }
+                val videos = explorerItems.filterIsInstance<ExplorerItem.VideoItem>().map { it.video }
+                val folderVideosMap = folders.associateWith { folder ->
+                    videosFlat.filter { it.path.startsWith(folder.id) }
+                }
+                val sortedFolders = folders.applyFolderSort(folderVideosMap, viewSettings.sortField, viewSettings.sortDirection, historyMap)
+                val sortedVideos = videos.applySort(viewSettings.sortField, viewSettings.sortDirection, historyMap)
+                sortedFolders.map { ExplorerItem.FolderItem(it) } + sortedVideos.map { ExplorerItem.VideoItem(it) }
             }
+            else -> emptyList()
+        }
+    }
+
+    LaunchedEffect(
+        viewSettings.autoScrollToLastPlayed,
+        activeVideosForAutoScroll,
+        lastPlayedToken,
+        resumeTrigger,
+        viewSettings.layoutMode,
+        viewSettings.viewMode,
+        selectedFolder
+    ) {
+        if (!viewSettings.autoScrollToLastPlayed) return@LaunchedEffect
+        val token = lastPlayedToken ?: return@LaunchedEffect
+        if (token.timestampMs <= lastScrolledToken) return@LaunchedEffect
+        if (activeVideosForAutoScroll.isEmpty()) return@LaunchedEffect
+
+        val isExplorerView = selectedFolder == null && viewSettings.viewMode == ViewMode.FOLDERS
+        val targetIndex = if (isExplorerView) {
+            @Suppress("UNCHECKED_CAST")
+            val items = activeVideosForAutoScroll as List<ExplorerItem>
+            val expVideos = items.mapIndexedNotNull { idx, item ->
+                (item as? ExplorerItem.VideoItem)?.let { idx to it.video }
+            }
+            val matched = findVideoIndex(expVideos.map { it.second }, token.uri, token.path)
+            if (matched >= 0) expVideos[matched].first else -1
+        } else {
+            @Suppress("UNCHECKED_CAST")
+            findVideoIndex(activeVideosForAutoScroll as List<Video>, token.uri, token.path)
         }
 
-        val targetIndex = targetVideos.indexOfFirst { it.uri == uri }
-        if (targetIndex > 0) {
-            kotlinx.coroutines.delay(120)
-            val preScrollIndex = (targetIndex - 2).coerceAtLeast(0)
-            if (viewSettings.layoutMode == LayoutMode.GRID) {
-                if (targetIndex > 8) videoGridState.scrollToItem(preScrollIndex)
-                videoGridState.animateScrollToItem(targetIndex)
-            } else {
-                if (targetIndex > 8) videoListState.scrollToItem(preScrollIndex)
-                videoListState.animateScrollToItem(targetIndex)
+        if (targetIndex < 0) return@LaunchedEffect
+
+        val targetListState = if (isExplorerView) folderListState else videoListState
+        val targetGridState = if (isExplorerView) folderGridState else videoGridState
+
+        if (viewSettings.layoutMode == LayoutMode.GRID) {
+            snapshotFlow { targetGridState.layoutInfo.totalItemsCount }
+                .first { it > targetIndex }
+            lastScrolledToken = token.timestampMs
+            val firstVisible = targetGridState.firstVisibleItemIndex
+            if (abs(targetIndex - firstVisible) > 40) {
+                val jumpIndex = if (targetIndex > firstVisible) {
+                    (targetIndex - 12).coerceAtLeast(0)
+                } else {
+                    (targetIndex + 12).coerceAtMost(activeVideosForAutoScroll.lastIndex)
+                }
+                targetGridState.scrollToItem(jumpIndex)
             }
+            val centerOffsetPx = (targetGridState.layoutInfo.viewportSize.height / 3).coerceAtLeast(0)
+            targetGridState.animateScrollToItem(index = targetIndex, scrollOffset = -centerOffsetPx)
+        } else {
+            snapshotFlow { targetListState.layoutInfo.totalItemsCount }
+                .first { it > targetIndex }
+            lastScrolledToken = token.timestampMs
+            val firstVisible = targetListState.firstVisibleItemIndex
+            if (abs(targetIndex - firstVisible) > 40) {
+                val jumpIndex = if (targetIndex > firstVisible) {
+                    (targetIndex - 12).coerceAtLeast(0)
+                } else {
+                    (targetIndex + 12).coerceAtMost(activeVideosForAutoScroll.lastIndex)
+                }
+                targetListState.scrollToItem(jumpIndex)
+            }
+            val centerOffsetPx = (targetListState.layoutInfo.viewportSize.height / 3).coerceAtLeast(0)
+            targetListState.animateScrollToItem(index = targetIndex, scrollOffset = -centerOffsetPx)
         }
-        viewModel.clearLastClosedVideoUri()
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                resumeTrigger++
                 homeViewModel.loadWatchHistory()
                 // Re-detect storage volumes on resume for SD card / USB drive insertion/ejection
                 viewModel.refreshStorages(context)
@@ -1363,4 +1429,41 @@ private fun VideoListQuickFab(
         },
         onNetworkStreamClick = onNetworkStreamClick
     )
+}
+
+private fun findVideoIndex(
+    videos: List<Video>,
+    targetUri: String,
+    targetPath: String?
+): Int {
+    if (videos.isEmpty()) return -1
+
+    val byUri = videos.indexOfFirst { it.uri == targetUri }
+    if (byUri >= 0) return byUri
+
+    val normalizedTargetPath = (targetPath ?: if (targetUri.startsWith("file://")) targetUri.removePrefix("file://") else null)
+        ?.trimEnd('/')
+    if (!normalizedTargetPath.isNullOrBlank()) {
+        val byPath = videos.indexOfFirst {
+            it.path.trimEnd('/').equals(normalizedTargetPath, ignoreCase = true)
+        }
+        if (byPath >= 0) return byPath
+    }
+
+    val targetMediaId = runCatching {
+        if (targetUri.startsWith("content://")) {
+            Uri.parse(targetUri).lastPathSegment?.toLongOrNull()
+        } else null
+    }.getOrNull()
+    if (targetMediaId != null) {
+        val byId = videos.indexOfFirst { video ->
+            val videoId = if (video.uri.startsWith("content://")) {
+                runCatching { Uri.parse(video.uri).lastPathSegment?.toLongOrNull() }.getOrNull()
+            } else null
+            videoId == targetMediaId
+        }
+        if (byId >= 0) return byId
+    }
+
+    return -1
 }

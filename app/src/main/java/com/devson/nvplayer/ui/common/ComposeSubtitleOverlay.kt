@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -40,6 +41,9 @@ fun ComposeSubtitleOverlay(
     subtitleText: String,
     textSizeScale: Float,
     bgStyle: Int,
+    cornerRadiusDp: Float = 8f,
+    horizontalPaddingDp: Float = 12f,
+    verticalPaddingDp: Float = 4f,
     subtitleFont: SubtitleFont = SubtitleFont.DEFAULT,
     isSubtitleBold: Boolean = false,
     isSubtitleGestureEnabled: Boolean = true,
@@ -246,9 +250,9 @@ fun ComposeSubtitleOverlay(
 
                         val bgColor = when (bgStyle) {
                             0 -> Color.Transparent
-                            1 -> Color(0x80000000)
+                            1 -> Color(0x8C000000)
                             2 -> Color.Black
-                            else -> Color(0x80000000)
+                            else -> Color(0x8C000000)
                         }
                         val targetFontFamily = when (subtitleFont) {
                             SubtitleFont.DEFAULT -> FontFamily.Default
@@ -261,18 +265,24 @@ fun ComposeSubtitleOverlay(
                         } else {
                             FontWeight.Normal
                         }
-                        Text(
-                            text = subtitleText,
-                            fontSize = (16 * textSizeScale).sp,
-                            color = Color.White,
-                            fontFamily = targetFontFamily,
-                            fontWeight = targetFontWeight,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .padding(vertical = 2.dp)
-                                .background(color = bgColor, shape = RoundedCornerShape(8.dp))
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
+                        val cornerRadius = cornerRadiusDp.coerceIn(0f, 24f).dp
+                        val horizontalPad = horizontalPaddingDp.coerceIn(0f, 28f).dp
+                        val verticalPad = verticalPaddingDp.coerceIn(0f, 14f).dp
+                        Surface(
+                            shape = RoundedCornerShape(cornerRadius),
+                            color = bgColor,
+                            modifier = Modifier.padding(vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = subtitleText,
+                                fontSize = (16 * textSizeScale).sp,
+                                color = Color.White,
+                                fontFamily = targetFontFamily,
+                                fontWeight = targetFontWeight,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = horizontalPad, vertical = verticalPad)
+                            )
+                        }
 
                         // RIGHT arrow (shown on swipe-right = prev subtitle)
                         AnimatedArrow(

@@ -7,6 +7,7 @@ import com.devson.nvplayer.data.database.AppDatabase
 import com.devson.nvplayer.data.database.CachedVideoMetadata
 import com.devson.nvplayer.data.database.WatchHistoryEntity
 import com.devson.nvplayer.domain.model.Video
+import com.devson.nvplayer.player.PlaybackLaunchStore
 import com.devson.nvplayer.player.engine.PlayerEngine
 import com.devson.nvplayer.player.tracker.WatchTracker
 import kotlinx.coroutines.CoroutineScope
@@ -227,6 +228,8 @@ class QueueHistoryController(
         val isVault = isVaultMedia(uri.toString(), resolvedPath, resolvedFolder)
         if (isVault) return
 
+        PlaybackLaunchStore.markLastPlayed(uri.toString(), resolvedPath)
+
         val isNetwork = isNetworkStreamFlow.value
         watchTracker.onVideoChanged(
             uri = uri.toString(),
@@ -297,6 +300,8 @@ class QueueHistoryController(
         val resolvedPath = matchedVideo?.path ?: uri.path
         val resolvedFolder = matchedVideo?.folderName
         if (isVaultMedia(uri.toString(), resolvedPath, resolvedFolder)) return
+
+        PlaybackLaunchStore.markLastPlayed(uri.toString(), resolvedPath)
 
         var pos = playerEngine.currentPosition.value
         val dur = playerEngine.duration.value

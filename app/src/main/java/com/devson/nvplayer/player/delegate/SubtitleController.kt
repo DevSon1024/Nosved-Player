@@ -8,11 +8,16 @@ import android.widget.Toast
 import com.devson.nvplayer.data.database.AppDatabase
 import com.devson.nvplayer.data.repository.PlaybackSettingsRepository
 import com.devson.nvplayer.domain.model.Video
+import com.devson.nvplayer.player.engine.MPVTrackBridge
 import com.devson.nvplayer.player.engine.PlayerEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -30,6 +35,17 @@ class SubtitleController(
     private var isExternalSubtitleLoaded = false
     private val loadedExternalSubKeys = Collections.synchronizedSet(mutableSetOf<String>())
 
+    val currentSubtitleText: StateFlow<String> = playerEngine.currentSubtitleText
+
+    val isHybridSubtitleActive: StateFlow<Boolean> = combine(
+        playerEngine.subtitleTracks,
+        settingsRepo.playbackSettingsFlow
+    ) { tracks, settings ->
+        val currentSubTrack = tracks.firstOrNull { it.selected && it.id != -1 }
+        MPVTrackBridge.shouldUseHybridSubtitleRenderer(settings, currentSubTrack)
+    }.distinctUntilChanged()
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
     init {
         // Observe subtitle settings changes and apply immediately to native MPV engine
         scope.launch {
@@ -42,7 +58,10 @@ class SubtitleController(
                         it.subtitleFont,
                         it.isSubtitleBold,
                         it.forceAssSubtitleOverride,
-                        it.subtitleBgStyle
+                        it.subtitleBgStyle,
+                        it.subtitleBgCornerRadiusDp,
+                        it.subtitleBgHorizontalPaddingDp,
+                        it.subtitleBgVerticalPaddingDp
                     )
                 }
                 .distinctUntilChanged()

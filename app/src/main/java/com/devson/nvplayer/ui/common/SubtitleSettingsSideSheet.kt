@@ -63,6 +63,8 @@ fun SubtitleSettingsSideSheet(
     onUpdateForceAssSubtitleOverride: (Boolean) -> Unit,
     onUpdateSubtitleTextSizeScale: (Float) -> Unit,
     onUpdateSubtitleBgStyle: (Int) -> Unit,
+    onUpdateSubtitleBgCornerRadiusDp: (Float) -> Unit = {},
+    onUpdateSubtitleBgHorizontalPaddingDp: (Float) -> Unit = {},
     onUpdateSubtitleDelay: (Long) -> Unit,
     onUpdateSubtitleVerticalOffset: (Float) -> Unit,
     onUpdateSubtitleGesturesEnabled: (Boolean) -> Unit,
@@ -256,7 +258,9 @@ fun SubtitleSettingsSideSheet(
                                     onUpdateIsSubtitleBold = onUpdateIsSubtitleBold,
                                     onUpdateForceAssSubtitleOverride = onUpdateForceAssSubtitleOverride,
                                     onUpdateSubtitleTextSizeScale = onUpdateSubtitleTextSizeScale,
-                                    onUpdateSubtitleBgStyle = onUpdateSubtitleBgStyle
+                                    onUpdateSubtitleBgStyle = onUpdateSubtitleBgStyle,
+                                    onUpdateSubtitleBgCornerRadiusDp = onUpdateSubtitleBgCornerRadiusDp,
+                                    onUpdateSubtitleBgHorizontalPaddingDp = onUpdateSubtitleBgHorizontalPaddingDp
                                 )
 
                                 2 -> SyncTab(
@@ -275,9 +279,9 @@ fun SubtitleSettingsSideSheet(
     }
 }
 
-// -----------------------------------------------------------------------------
+// 
 // TAB 1: TRACKS SELECTION & IMPORT
-// -----------------------------------------------------------------------------
+// 
 @Composable
 private fun TracksTab(
     subtitleTracks: List<TrackInfo>,
@@ -446,9 +450,9 @@ private fun TrackCardItem(
     }
 }
 
-// -----------------------------------------------------------------------------
+// 
 // TAB 2: STYLE & APPEARANCE
-// -----------------------------------------------------------------------------
+// 
 @Composable
 private fun StyleTab(
     playbackSettings: PlaybackSettings,
@@ -456,7 +460,9 @@ private fun StyleTab(
     onUpdateIsSubtitleBold: (Boolean) -> Unit,
     onUpdateForceAssSubtitleOverride: (Boolean) -> Unit,
     onUpdateSubtitleTextSizeScale: (Float) -> Unit,
-    onUpdateSubtitleBgStyle: (Int) -> Unit
+    onUpdateSubtitleBgStyle: (Int) -> Unit,
+    onUpdateSubtitleBgCornerRadiusDp: (Float) -> Unit,
+    onUpdateSubtitleBgHorizontalPaddingDp: (Float) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // Live Subtitle Preview Box
@@ -635,6 +641,92 @@ private fun StyleTab(
                     }
                 }
             }
+
+            AnimatedVisibility(visible = playbackSettings.subtitleBgStyle != 0) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Background Corner Radius Slider Card
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Background Corner Radius",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = "${playbackSettings.subtitleBgCornerRadiusDp.roundToInt()} dp",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Slider(
+                                value = playbackSettings.subtitleBgCornerRadiusDp.coerceIn(0f, 24f),
+                                onValueChange = onUpdateSubtitleBgCornerRadiusDp,
+                                valueRange = 0f..24f
+                            )
+                        }
+                    }
+
+                    // Line Start/End Spacing Slider Card
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Line Start/End Spacing",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = "${playbackSettings.subtitleBgHorizontalPaddingDp.roundToInt()} dp",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Slider(
+                                value = playbackSettings.subtitleBgHorizontalPaddingDp.coerceIn(0f, 28f),
+                                onValueChange = onUpdateSubtitleBgHorizontalPaddingDp,
+                                valueRange = 0f..28f
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         // Toggles
@@ -681,14 +773,17 @@ private fun SubtitleLivePreviewCard(playbackSettings: PlaybackSettings) {
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
+            val cornerRadius = playbackSettings.subtitleBgCornerRadiusDp.coerceIn(0f, 24f).dp
+            val hPadding = playbackSettings.subtitleBgHorizontalPaddingDp.coerceIn(0f, 28f).dp
+            val vPadding = playbackSettings.subtitleBgVerticalPaddingDp.coerceIn(0f, 14f).dp
             val bgModifier = when (playbackSettings.subtitleBgStyle) {
                 1 -> Modifier
-                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(cornerRadius))
+                    .padding(horizontal = hPadding, vertical = vPadding)
                 2 -> Modifier
-                    .background(Color.Black, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                else -> Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    .background(Color.Black, RoundedCornerShape(cornerRadius))
+                    .padding(horizontal = hPadding, vertical = vPadding)
+                else -> Modifier.padding(horizontal = hPadding, vertical = vPadding)
             }
 
             Box(modifier = bgModifier) {
@@ -721,9 +816,9 @@ private fun SubtitleLivePreviewCard(playbackSettings: PlaybackSettings) {
     }
 }
 
-// -----------------------------------------------------------------------------
+// 
 // TAB 3: SYNC & POSITIONING
-// -----------------------------------------------------------------------------
+// 
 @Composable
 private fun SyncTab(
     playbackSettings: PlaybackSettings,
@@ -948,9 +1043,9 @@ private fun SyncTab(
     }
 }
 
-// -----------------------------------------------------------------------------
+// 
 // REUSABLE HELPER COMPONENTS
-// -----------------------------------------------------------------------------
+// 
 @Composable
 private fun ToggleCardRow(
     title: String,

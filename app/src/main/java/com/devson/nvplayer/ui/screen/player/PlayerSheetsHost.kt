@@ -244,6 +244,8 @@ private fun PlayerSideSheets(
         onUpdateForceAssSubtitleOverride = subtitleActions.onUpdateForceAssSubtitleOverride,
         onUpdateSubtitleTextSizeScale = subtitleActions.onUpdateSubtitleTextSizeScale,
         onUpdateSubtitleBgStyle = subtitleActions.onUpdateSubtitleBgStyle,
+        onUpdateSubtitleBgCornerRadiusDp = subtitleActions.onUpdateSubtitleBgCornerRadiusDp,
+        onUpdateSubtitleBgHorizontalPaddingDp = subtitleActions.onUpdateSubtitleBgHorizontalPaddingDp,
         onUpdateSubtitleDelay = subtitleActions.onUpdateSubtitleDelay,
         onUpdateSubtitleVerticalOffset = subtitleActions.onUpdateSubtitleVerticalOffset,
         onUpdateSubtitleGesturesEnabled = subtitleActions.onUpdateSubtitleGesturesEnabled,

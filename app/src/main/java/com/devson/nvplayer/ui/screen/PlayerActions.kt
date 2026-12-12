@@ -62,6 +62,9 @@ data class PlayerSubtitleActions(
     val onUpdateForceAssSubtitleOverride: (Boolean) -> Unit = {},
     val onUpdateSubtitleTextSizeScale: (Float) -> Unit = {},
     val onUpdateSubtitleBgStyle: (Int) -> Unit = {},
+    val onUpdateSubtitleBgCornerRadiusDp: (Float) -> Unit = {},
+    val onUpdateSubtitleBgHorizontalPaddingDp: (Float) -> Unit = {},
+    val onUpdateSubtitleBgVerticalPaddingDp: (Float) -> Unit = {},
     val onUpdateSubtitleDelay: (Long) -> Unit = {},
     val onUpdateSubtitleVerticalOffset: (Float) -> Unit = {},
     val onUpdateSubtitleGesturesEnabled: (Boolean) -> Unit = {}

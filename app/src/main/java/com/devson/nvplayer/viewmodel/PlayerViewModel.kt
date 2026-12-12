@@ -157,6 +157,7 @@ class PlayerViewModel(
     val savedVolume: StateFlow<Int> = playbackCoreController.savedVolume
     val audioBoosterEnabled: StateFlow<Boolean> = playbackCoreController.audioBoosterEnabled
     val audioBoostVolume: StateFlow<Int> = playbackCoreController.audioBoostVolume
+    val isHybridSubtitleActive: StateFlow<Boolean> = subtitleController.isHybridSubtitleActive
 
     val isFrameCaptureMode: StateFlow<Boolean> = visualEffectsController.isFrameCaptureMode
     val currentFrame: StateFlow<Long> = visualEffectsController.currentFrame

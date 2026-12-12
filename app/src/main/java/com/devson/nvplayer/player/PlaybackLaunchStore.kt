@@ -1,8 +1,17 @@
 package com.devson.nvplayer.player
 
 import com.devson.nvplayer.domain.model.Video
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+
+data class LastPlayedVideoToken(
+    val uri: String,
+    val path: String? = null,
+    val timestampMs: Long = System.currentTimeMillis()
+)
 
 data class PlaybackLaunchPayload(
     val queue: List<Video>,
@@ -26,6 +35,18 @@ object PlaybackLaunchStore {
     const val EXTRA_INITIAL_ROTATION = "extra_initial_rotation"
 
     private val store = ConcurrentHashMap<String, PlaybackLaunchPayload>()
+
+    private val _lastPlayedFlow = MutableStateFlow<LastPlayedVideoToken?>(null)
+    val lastPlayedFlow: StateFlow<LastPlayedVideoToken?> = _lastPlayedFlow.asStateFlow()
+
+    fun markLastPlayed(uri: String, path: String? = null) {
+        if (uri.isBlank()) return
+        _lastPlayedFlow.value = LastPlayedVideoToken(
+            uri = uri,
+            path = path,
+            timestampMs = System.currentTimeMillis()
+        )
+    }
 
     fun put(payload: PlaybackLaunchPayload): String {
         val token = UUID.randomUUID().toString()

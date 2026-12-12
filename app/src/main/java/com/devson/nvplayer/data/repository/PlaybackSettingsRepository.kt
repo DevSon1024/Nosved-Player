@@ -57,7 +57,9 @@ class PlaybackSettingsRepository(context: Context) {
             "is_subtitle_bold", "force_ass_subtitle_override", "seek_gesture_enabled", "seek_speed_sec_cm",
             "brightness_gesture_enabled", "brightness_sensitivity", "volume_gesture_enabled", "volume_sensitivity",
             "two_finger_action", "three_finger_action", "long_press_enabled", "long_press_speed", "double_tap_action",
-            "subtitle_text_size_scale", "subtitle_bg_style", "subtitle_delay_ms", "subtitle_vertical_offset", "subtitle_gestures_enabled",
+            "subtitle_text_size_scale", "subtitle_bg_style", "subtitle_bg_corner_radius_dp",
+            "subtitle_bg_horizontal_padding_dp", "subtitle_bg_vertical_padding_dp",
+            "subtitle_delay_ms", "subtitle_vertical_offset", "subtitle_gestures_enabled",
             "custom_playback_speed", "tap_and_hold_speed", "double_tap_seek_duration", "screenshot_location", "blacklisted_folders", "keep_awake_always", "decoder_mode",
             "enhance_mode", "enhance_saturation", "enhance_contrast", "enhance_brightness", "enhance_gamma", "enhance_hue",
             "top_left_controls", "top_right_controls", "bottom_left_controls", "bottom_right_controls",
@@ -224,6 +226,9 @@ class PlaybackSettingsRepository(context: Context) {
             },
             subtitleTextSizeScale = prefs.getFloat("subtitle_text_size_scale", 1.0f),
             subtitleBgStyle = prefs.getInt("subtitle_bg_style", 1),
+            subtitleBgCornerRadiusDp = prefs.getFloat("subtitle_bg_corner_radius_dp", 8f),
+            subtitleBgHorizontalPaddingDp = prefs.getFloat("subtitle_bg_horizontal_padding_dp", 12f),
+            subtitleBgVerticalPaddingDp = prefs.getFloat("subtitle_bg_vertical_padding_dp", 4f),
             subtitleDelayMs = prefs.getLong("subtitle_delay_ms", 0L),
             subtitleVerticalOffset = prefs.getFloat("subtitle_vertical_offset", 0f),
             subtitleGesturesEnabled = prefs.getBoolean("subtitle_gestures_enabled", true),
@@ -390,6 +395,9 @@ class PlaybackSettingsRepository(context: Context) {
                 putString("double_tap_action", updated.doubleTapAction.name)
                 putFloat("subtitle_text_size_scale", updated.subtitleTextSizeScale)
                 putInt("subtitle_bg_style", updated.subtitleBgStyle)
+                putFloat("subtitle_bg_corner_radius_dp", updated.subtitleBgCornerRadiusDp)
+                putFloat("subtitle_bg_horizontal_padding_dp", updated.subtitleBgHorizontalPaddingDp)
+                putFloat("subtitle_bg_vertical_padding_dp", updated.subtitleBgVerticalPaddingDp)
                 putLong("subtitle_delay_ms", updated.subtitleDelayMs)
                 putFloat("subtitle_vertical_offset", updated.subtitleVerticalOffset)
                 putBoolean("subtitle_gestures_enabled", updated.subtitleGesturesEnabled)
@@ -614,6 +622,18 @@ class PlaybackSettingsRepository(context: Context) {
 
     suspend fun updateSubtitleBgStyle(style: Int) {
         updatePlaybackSettings { it.copy(subtitleBgStyle = style) }
+    }
+
+    suspend fun updateSubtitleBgCornerRadiusDp(radiusDp: Float) {
+        updatePlaybackSettings { it.copy(subtitleBgCornerRadiusDp = radiusDp.coerceIn(0f, 24f)) }
+    }
+
+    suspend fun updateSubtitleBgHorizontalPaddingDp(paddingDp: Float) {
+        updatePlaybackSettings { it.copy(subtitleBgHorizontalPaddingDp = paddingDp.coerceIn(0f, 28f)) }
+    }
+
+    suspend fun updateSubtitleBgVerticalPaddingDp(paddingDp: Float) {
+        updatePlaybackSettings { it.copy(subtitleBgVerticalPaddingDp = paddingDp.coerceIn(0f, 14f)) }
     }
 
     suspend fun updateSubtitleDelay(delayMs: Long) {

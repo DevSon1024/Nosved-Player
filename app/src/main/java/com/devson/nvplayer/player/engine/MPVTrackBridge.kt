@@ -46,12 +46,7 @@ internal class MPVTrackBridge(
         try {
             MPVLib.setPropertyString("secondary-sid", "no")
             MPVLib.command("cycle", "sid")
-            val currentSid = MPVLib.getPropertyString("sid")
-            if (currentSid == "no" || currentSid.isNullOrEmpty()) {
-                MPVLib.setPropertyString("sub-visibility", "no")
-            } else {
-                MPVLib.setPropertyString("sub-visibility", "yes")
-            }
+            isSubtitleHiddenByUser = false
             updateTracks()
             evaluateSubtitleFilterState()
         } catch (e: Exception) {
@@ -83,7 +78,6 @@ internal class MPVTrackBridge(
                 if (currentSid != id) {
                     MPVLib.setPropertyInt("sid", id)
                 }
-                MPVLib.setPropertyString("sub-visibility", "yes")
             }
             updateTracks()
             evaluateSubtitleFilterState()
@@ -114,8 +108,8 @@ internal class MPVTrackBridge(
             MPVLib.setPropertyString("secondary-sid", "no")
             MPVLib.command("sub-add", path, flag, title)
             if (select) {
+                isSubtitleHiddenByUser = false
                 MPVLib.setPropertyString("secondary-sid", "no")
-                MPVLib.setPropertyString("sub-visibility", "yes")
             }
             updateTracks()
         } catch (e: Exception) {
@@ -279,6 +273,7 @@ internal class MPVTrackBridge(
             } catch (e: Exception) {
                 Log.d(TAG, "sub-reload not applicable: ${e.message}")
             }
+            syncSubtitleVisibility(settings)
             evaluateSubtitleFilterState()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to apply subtitle settings to MPVLib", e)
@@ -352,6 +347,7 @@ internal class MPVTrackBridge(
             subtitleTracksFlow.value = subs
             audioTracksFlow.value = audios
             Log.d(TAG, "Tracks updated. Subs: ${subs.size}, Audios: ${audios.size}")
+            syncSubtitleVisibility()
             evaluateSubtitleFilterState()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to update track list", e)
@@ -401,9 +397,9 @@ internal class MPVTrackBridge(
                 }
                 if (match != null && !match.selected) {
                     Log.d(TAG, "Auto-selecting subtitle track: ${match.name} (lang=${match.lang}) for pref=$subLangPref")
+                    isSubtitleHiddenByUser = false
                     MPVLib.setPropertyString("secondary-sid", "no")
                     MPVLib.setPropertyInt("sid", match.id)
-                    MPVLib.setPropertyString("sub-visibility", "yes")
                     tracksChanged = true
                 }
             }
@@ -414,6 +410,24 @@ internal class MPVTrackBridge(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to apply default language preferences", e)
         }
+    }
+
+    private fun syncSubtitleVisibility(settings: PlaybackSettings = settingsRepo.playbackSettingsFlow.value) {
+        safeSetPropertyString("secondary-sid", "no")
+        val currentSubTrack = subtitleTracksFlow.value.firstOrNull { it.selected && it.id != -1 }
+        val currentSid = try { MPVLib.getPropertyString("sid") } catch (_: Exception) { null }
+        val hasActiveSid = !isSubtitleHiddenByUser &&
+            currentSubTrack != null &&
+            !currentSid.isNullOrEmpty() &&
+            currentSid != "no"
+
+        if (!hasActiveSid) {
+            safeSetPropertyString("sub-visibility", "no")
+            return
+        }
+
+        val useHybrid = shouldUseHybridSubtitleRenderer(settings, currentSubTrack)
+        safeSetPropertyString("sub-visibility", if (useHybrid) "no" else "yes")
     }
 
     private fun evaluateSubtitleFilterState() {
@@ -495,7 +509,57 @@ internal class MPVTrackBridge(
         }
     }
 
-    private companion object {
+    internal companion object {
         const val TAG = "MPVTrackBridge"
+
+        fun isPlainTextSubtitleTrack(track: TrackInfo): Boolean {
+            val codec = track.codec.lowercase()
+            if (codec.contains("ass") ||
+                codec.contains("ssa") ||
+                codec.contains("pgs") ||
+                codec.contains("vobsub") ||
+                codec.contains("dvd") ||
+                codec.contains("dvb") ||
+                codec.contains("xsub")
+            ) {
+                return false
+            }
+            if (codec.contains("subrip") ||
+                codec.contains("srt") ||
+                codec.contains("webvtt") ||
+                codec.contains("vtt") ||
+                codec.contains("mov_text") ||
+                codec.contains("utf8") ||
+                codec.contains("text") ||
+                codec.contains("subviewer") ||
+                codec.contains("microdvd") ||
+                codec.contains("jacosub") ||
+                codec.contains("sami") ||
+                codec.contains("realtext") ||
+                codec.contains("mpl2") ||
+                codec.contains("pjs") ||
+                codec.contains("vplayer")
+            ) {
+                return true
+            }
+            if (track.isExternal) {
+                val lowerName = track.name.lowercase()
+                return !lowerName.endsWith(".ass") &&
+                    !lowerName.endsWith(".ssa") &&
+                    !lowerName.contains("(.ass)") &&
+                    !lowerName.contains("(.ssa)")
+            }
+            return false
+        }
+
+        fun shouldUseHybridSubtitleRenderer(settings: PlaybackSettings, currentSubTrack: TrackInfo?): Boolean {
+            if (currentSubTrack == null || currentSubTrack.id == -1 || !currentSubTrack.selected) return false
+            if (!isPlainTextSubtitleTrack(currentSubTrack)) return false
+            return settings.subtitleBgStyle != 0 && (
+                settings.subtitleBgCornerRadiusDp > 0f ||
+                    settings.subtitleBgHorizontalPaddingDp > 0f ||
+                    settings.subtitleBgVerticalPaddingDp > 0f
+                )
+        }
     }
 }

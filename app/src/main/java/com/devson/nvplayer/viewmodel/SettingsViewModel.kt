@@ -359,6 +359,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepo.updateSubtitleBgStyle(style) }
     }
 
+    fun updateSubtitleBgCornerRadiusDp(radiusDp: Float) {
+        viewModelScope.launch { settingsRepo.updateSubtitleBgCornerRadiusDp(radiusDp) }
+    }
+
+    fun updateSubtitleBgHorizontalPaddingDp(paddingDp: Float) {
+        viewModelScope.launch { settingsRepo.updateSubtitleBgHorizontalPaddingDp(paddingDp) }
+    }
+
+    fun updateSubtitleBgVerticalPaddingDp(paddingDp: Float) {
+        viewModelScope.launch { settingsRepo.updateSubtitleBgVerticalPaddingDp(paddingDp) }
+    }
+
     fun updateSubtitleDelay(delayMs: Long) {
         viewModelScope.launch { settingsRepo.updateSubtitleDelay(delayMs) }
     }
