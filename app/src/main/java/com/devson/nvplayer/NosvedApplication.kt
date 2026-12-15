@@ -17,10 +17,16 @@ import com.devson.nvplayer.util.MediaStoreThumbnailFetcher
 import com.devson.nvplayer.data.repository.ViewSettingsRepository
 import com.devson.nvplayer.domain.thumbnail.CoilVideoThumbnailDecoder
 import com.devson.nvplayer.domain.thumbnail.toThumbnailStrategy
+import com.devson.nvplayer.feature.vault.api.VaultFeatureEntry
+import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 import com.devson.nvplayer.util.PerfTracer
 import okio.Path.Companion.toOkioPath
 
 class NosvedApplication : Application(), SingletonImageLoader.Factory {
+
+    val vaultFeatureEntry: VaultFeatureEntry by lazy {
+        VaultFeatureProvider.get()
+    }
 
     override fun onCreate() {
         PerfTracer.markAppInitStart()

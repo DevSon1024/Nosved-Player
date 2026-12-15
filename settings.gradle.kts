@@ -28,3 +28,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "nvplayer"
 include(":app")
+include(":feature:vault-api")
+include(":feature:vault-impl")
+include(":feature:vault-noop")
