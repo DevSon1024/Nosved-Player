@@ -169,22 +169,31 @@ fun VideoListScreen(
         mutableStateOf(canReadStorage(selectedStorage))
     }
 
-    val isStoragePermissionRequired = selectedStorage != null && selectedStorage?.isInternal == false && !isStorageAccessible
+    val vaultFeatureEntry = remember { VaultFeatureProvider.get() }
+    val isStoragePermissionRequired = vaultFeatureEntry.requiresAllFilesAccess &&
+        selectedStorage != null &&
+        selectedStorage?.isInternal == false &&
+        !isStorageAccessible
 
     val onStoragePermissionClick: () -> Unit = {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (vaultFeatureEntry.requiresAllFilesAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
                 val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
                     data = Uri.parse("package:${context.packageName}")
                 }
                 context.startActivity(intent)
-            }
-        } catch (_: Exception) {
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            } catch (_: Exception) {
+                try {
                     val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
                     context.startActivity(intent)
+                } catch (_: Exception) {}
+            }
+        } else {
+            try {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
                 }
+                context.startActivity(intent)
             } catch (_: Exception) {}
         }
     }
@@ -208,7 +217,6 @@ fun VideoListScreen(
     var showInfoBottomSheet by remember { mutableStateOf(false) }
 
     // Subtitle Extraction & Vault states
-    val vaultFeatureEntry = remember { VaultFeatureProvider.get() }
     var videoForSubtitleExtraction by remember { mutableStateOf<Video?>(null) }
     var videosToVault by remember { mutableStateOf<List<Video>>(emptyList()) }
     val snackbarHostState = remember { SnackbarHostState() }

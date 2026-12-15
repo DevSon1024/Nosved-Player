@@ -123,8 +123,20 @@ fun AppNavigation(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val isSelectionActive by videoListViewModel.isSelectionActive.collectAsStateWithLifecycle()
-    val topLevelRoutes = setOf("library", "video_list", "vault", "settings")
-    val topLevelOrder = remember { listOf("library", "video_list", "vault", "settings") }
+    val topLevelRoutes = remember(vaultFeatureEntry.isEnabled) {
+        if (vaultFeatureEntry.isEnabled) {
+            setOf("library", "video_list", "vault", "settings")
+        } else {
+            setOf("library", "video_list", "settings")
+        }
+    }
+    val topLevelOrder = remember(vaultFeatureEntry.isEnabled) {
+        if (vaultFeatureEntry.isEnabled) {
+            listOf("library", "video_list", "vault", "settings")
+        } else {
+            listOf("library", "video_list", "settings")
+        }
+    }
     val showBottomBar = currentRoute in topLevelRoutes && !isSelectionActive
     val isLiquidGlassEnabled by settingsViewModel.isLiquidGlassEnabled.collectAsStateWithLifecycle()
 
@@ -156,7 +168,7 @@ fun AppNavigation(
     val startDestination = remember(initialScreen) {
         when (initialScreen) {
             DefaultScreen.VIDEO_LIST, DefaultScreen.FOLDERS -> "video_list"
-            DefaultScreen.VAULT -> "vault"
+            DefaultScreen.VAULT -> if (vaultFeatureEntry.isEnabled) "vault" else "library"
             DefaultScreen.SETTINGS -> "settings"
             DefaultScreen.LIBRARY, DefaultScreen.HOME -> "library"
             else -> "library"
@@ -900,23 +912,25 @@ fun AppNavigation(
             )
         }
 
-        composable("vault") {
-            vaultFeatureEntry.VaultTabScreen(
-                onPlayVaultVideo = { uri, title, _, _ ->
-                    val targetVideo = Video(
-                        uri = uri.toString(),
-                        title = title,
-                        duration = 0L,
-                        folderName = "Vault",
-                        path = uri.path ?: uri.toString(),
-                        size = 0L,
-                        width = 0,
-                        height = 0
-                    )
-                    onNavigateToPlayer(targetVideo, listOf(targetVideo))
-                },
-                onBackClick = safePopBackStack
-            )
+        if (vaultFeatureEntry.isEnabled) {
+            composable("vault") {
+                vaultFeatureEntry.VaultTabScreen(
+                    onPlayVaultVideo = { uri, title, _, _ ->
+                        val targetVideo = Video(
+                            uri = uri.toString(),
+                            title = title,
+                            duration = 0L,
+                            folderName = "Vault",
+                            path = uri.path ?: uri.toString(),
+                            size = 0L,
+                            width = 0,
+                            height = 0
+                        )
+                        onNavigateToPlayer(targetVideo, listOf(targetVideo))
+                    },
+                    onBackClick = safePopBackStack
+                )
+            }
         }
 
         composable(

@@ -7,6 +7,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.devson.nvplayer.MainActivity
 import com.devson.nvplayer.R
+import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 
 object AppShortcutHelper {
 
@@ -83,10 +84,18 @@ object AppShortcutHelper {
                 .setRank(3)
                 .build()
 
-            ShortcutManagerCompat.setDynamicShortcuts(
-                context,
-                listOf(videoListShortcut, vaultShortcut, recycleBinShortcut, networkShortcut)
-            )
+            val shortcuts = buildList {
+                add(videoListShortcut)
+                if (VaultFeatureProvider.get().isEnabled) {
+                    add(vaultShortcut)
+                }
+                add(recycleBinShortcut)
+                add(networkShortcut)
+            }
+            if (!VaultFeatureProvider.get().isEnabled) {
+                ShortcutManagerCompat.removeDynamicShortcuts(context, listOf("shortcut_vault"))
+            }
+            ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)
         } catch (_: Exception) {
             // Graceful degradation
         }
