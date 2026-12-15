@@ -149,8 +149,9 @@ fun SettingsScreen(
     }
 
     val isVaultEnabled = remember { VaultFeatureProvider.get().isEnabled }
+    val requiresAllFilesAccess = remember { VaultFeatureProvider.get().requiresAllFilesAccess }
 
-    LaunchedEffect(debouncedQuery, searchableItems, isVaultEnabled) {
+    LaunchedEffect(debouncedQuery, searchableItems, isVaultEnabled, requiresAllFilesAccess) {
         val q = debouncedQuery.lowercase()
         if (q.isEmpty()) {
             filteredResults = emptyList()
@@ -158,7 +159,8 @@ fun SettingsScreen(
         } else {
             val matches = withContext(Dispatchers.Default) {
                 searchableItems.filter { entry ->
-                    (isVaultEnabled || entry.id != "top_privacy_vault") && (
+                    (isVaultEnabled || entry.id != "top_privacy_vault") &&
+                        (requiresAllFilesAccess || entry.id != "folder_scan_mode") && (
                         entry.title.lowercase().contains(q) ||
                             entry.subtitle.lowercase().contains(q) ||
                             entry.category.lowercase().contains(q) ||

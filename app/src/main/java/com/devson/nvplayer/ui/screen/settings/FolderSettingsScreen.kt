@@ -56,6 +56,9 @@ fun FolderScreen(
     // Which list tab is shown: 0=Whitelist, 1=Blacklist
     var selectedTab by remember { mutableIntStateOf(if (filterMode == FolderFilterMode.WHITELIST) 0 else 1) }
     var showPicker by remember { mutableStateOf(false) }
+    val canShowHiddenFolders = remember {
+        com.devson.nvplayer.feature.vault.api.VaultFeatureProvider.get().requiresAllFilesAccess
+    }
     var showPermissionDialog by remember { mutableStateOf(false) }
     var pendingEnableHidden by remember { mutableStateOf(false) }
 
@@ -156,65 +159,67 @@ fun FolderScreen(
         ) {
 
             // Show Hidden Folders Toggle
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .settingBlinkHighlight(
-                        isHighlighted = highlightSettingId == "folder_scan_mode",
-                        cornerRadiusDp = 16.dp,
-                        onHighlightFinished = onHighlightConsumed
-                    ),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                ),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Row(
+            if (canShowHiddenFolders) {
+                Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .settingBlinkHighlight(
+                            isHighlighted = highlightSettingId == "folder_scan_mode",
+                            cornerRadiusDp = 16.dp,
+                            onHighlightFinished = onHighlightConsumed
+                        ),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ),
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(
-                            text = "Show Hidden Folders",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Display dot-prefixed folders and hidden videos",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                text = "Show Hidden Folders",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Display dot-prefixed folders and hidden videos",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        NosvedSwitch(
+                            checked = viewSettings.showHiddenFolders,
+                            onCheckedChange = { isChecked ->
+                                if (isChecked) {
+                                    val hasAccess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                        Environment.isExternalStorageManager()
+                                    } else {
+                                        true
+                                    }
+                                    if (hasAccess) {
+                                        settingsViewModel.updateShowHiddenFolders(true)
+                                    } else {
+                                        pendingEnableHidden = true
+                                        showPermissionDialog = true
+                                    }
+                                } else {
+                                    pendingEnableHidden = false
+                                    showPermissionDialog = false
+                                    settingsViewModel.updateShowHiddenFolders(false)
+                                }
+                            }
                         )
                     }
-                    NosvedSwitch(
-                        checked = viewSettings.showHiddenFolders,
-                        onCheckedChange = { isChecked ->
-                            if (isChecked) {
-                                val hasAccess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                                    Environment.isExternalStorageManager()
-                                } else {
-                                    true
-                                }
-                                if (hasAccess) {
-                                    settingsViewModel.updateShowHiddenFolders(true)
-                                } else {
-                                    pendingEnableHidden = true
-                                    showPermissionDialog = true
-                                }
-                            } else {
-                                pendingEnableHidden = false
-                                showPermissionDialog = false
-                                settingsViewModel.updateShowHiddenFolders(false)
-                            }
-                        }
-                    )
                 }
-            }
 
-            Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(4.dp))
+            }
 
             //  Filter Mode Section 
             FilterModeSection(

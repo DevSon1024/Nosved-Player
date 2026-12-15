@@ -46,6 +46,9 @@ fun ViewSettingsBottomSheet(
     var isFieldsExpanded by remember { mutableStateOf(false) }
     var isAdvancedExpanded by remember { mutableStateOf(false) }
     var showSortWheel by remember { mutableStateOf(false) }
+    val canShowHiddenFolders = remember {
+        com.devson.nvplayer.feature.vault.api.VaultFeatureProvider.get().requiresAllFilesAccess
+    }
     var showPermissionDialog by remember { mutableStateOf(false) }
     var pendingEnableHidden by remember { mutableStateOf(false) }
 
@@ -378,27 +381,29 @@ fun ViewSettingsBottomSheet(
                                 checked = settings.autoScrollToLastPlayed,
                                 subtitle = "Automatically scroll to the last played video when opening a list"
                             ) { viewModel.updateAutoScrollToLastPlayed(it) }
-                            AdvancedToggleRow(
-                                label = "Show Hidden Folders",
-                                checked = settings.showHiddenFolders,
-                                subtitle = "Display dot-prefixed folders and hidden videos"
-                            ) { isChecked ->
-                                if (isChecked) {
-                                    val hasAccess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                                        Environment.isExternalStorageManager()
+                            if (canShowHiddenFolders) {
+                                AdvancedToggleRow(
+                                    label = "Show Hidden Folders",
+                                    checked = settings.showHiddenFolders,
+                                    subtitle = "Display dot-prefixed folders and hidden videos"
+                                ) { isChecked ->
+                                    if (isChecked) {
+                                        val hasAccess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                            Environment.isExternalStorageManager()
+                                        } else {
+                                            true
+                                        }
+                                        if (hasAccess) {
+                                            viewModel.updateShowHiddenFolders(true)
+                                        } else {
+                                            pendingEnableHidden = true
+                                            showPermissionDialog = true
+                                        }
                                     } else {
-                                        true
+                                        pendingEnableHidden = false
+                                        showPermissionDialog = false
+                                        viewModel.updateShowHiddenFolders(false)
                                     }
-                                    if (hasAccess) {
-                                        viewModel.updateShowHiddenFolders(true)
-                                    } else {
-                                        pendingEnableHidden = true
-                                        showPermissionDialog = true
-                                    }
-                                } else {
-                                    pendingEnableHidden = false
-                                    showPermissionDialog = false
-                                    viewModel.updateShowHiddenFolders(false)
                                 }
                             }
                         }

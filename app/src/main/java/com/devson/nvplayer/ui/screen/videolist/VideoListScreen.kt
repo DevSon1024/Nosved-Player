@@ -88,6 +88,8 @@ import androidx.compose.material.icons.Icons
 import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 import com.devson.nvplayer.feature.vault.api.VaultVideoCandidate
 import com.devson.nvplayer.player.PlaybackLaunchStore
+import com.devson.nvplayer.ui.common.components.StorageAccessRequiredDialog
+import com.devson.nvplayer.ui.common.components.openAllFilesOrAppSettings
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import com.devson.nvplayer.ui.screen.tools.SubtitleExtractionBottomSheet
@@ -170,6 +172,7 @@ fun VideoListScreen(
     }
 
     val vaultFeatureEntry = remember { VaultFeatureProvider.get() }
+    var showStorageDisclosureDialog by remember { mutableStateOf(false) }
     val isStoragePermissionRequired = vaultFeatureEntry.requiresAllFilesAccess &&
         selectedStorage != null &&
         selectedStorage?.isInternal == false &&
@@ -177,24 +180,9 @@ fun VideoListScreen(
 
     val onStoragePermissionClick: () -> Unit = {
         if (vaultFeatureEntry.requiresAllFilesAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            try {
-                val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                    data = Uri.parse("package:${context.packageName}")
-                }
-                context.startActivity(intent)
-            } catch (_: Exception) {
-                try {
-                    val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                    context.startActivity(intent)
-                } catch (_: Exception) {}
-            }
+            showStorageDisclosureDialog = true
         } else {
-            try {
-                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = Uri.fromParts("package", context.packageName, null)
-                }
-                context.startActivity(intent)
-            } catch (_: Exception) {}
+            openAllFilesOrAppSettings(context, requiresAllFilesAccess = false)
         }
     }
 
@@ -1252,6 +1240,12 @@ fun VideoListScreen(
         SubtitleExtractionBottomSheet(
             video = video,
             onDismissRequest = { videoForSubtitleExtraction = null }
+        )
+    }
+
+    if (showStorageDisclosureDialog) {
+        StorageAccessRequiredDialog(
+            onDismiss = { showStorageDisclosureDialog = false }
         )
     }
 

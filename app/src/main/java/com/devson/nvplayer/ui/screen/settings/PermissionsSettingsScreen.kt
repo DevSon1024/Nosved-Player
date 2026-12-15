@@ -9,6 +9,8 @@ import android.os.Environment
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
+import com.devson.nvplayer.ui.common.components.StorageAccessRequiredDialog
+import com.devson.nvplayer.ui.common.components.openAllFilesOrAppSettings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,6 +44,7 @@ fun PermissionsSettingsScreen(
 ) {
     val context = LocalContext.current
     val requiresAllFilesAccess = remember { VaultFeatureProvider.get().requiresAllFilesAccess }
+    var showAllFilesDisclosureDialog by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var hasAllFilesAccess by remember {
@@ -76,6 +79,12 @@ fun PermissionsSettingsScreen(
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
         }
         onPauseOrDispose { }
+    }
+
+    if (showAllFilesDisclosureDialog) {
+        StorageAccessRequiredDialog(
+            onDismiss = { showAllFilesDisclosureDialog = false }
+        )
     }
 
     Scaffold(
@@ -279,25 +288,10 @@ fun PermissionsSettingsScreen(
                         if (!requiresAllFilesAccess || Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                             Button(
                                 onClick = {
-                                    if (requiresAllFilesAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                                        try {
-                                            val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                                                data = Uri.parse("package:${context.packageName}")
-                                            }
-                                            context.startActivity(intent)
-                                        } catch (_: Exception) {
-                                            try {
-                                                val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                                                context.startActivity(intent)
-                                            } catch (_: Exception) {}
-                                        }
+                                    if (requiresAllFilesAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !hasAllFilesAccess) {
+                                        showAllFilesDisclosureDialog = true
                                     } else {
-                                        try {
-                                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                                data = Uri.fromParts("package", context.packageName, null)
-                                            }
-                                            context.startActivity(intent)
-                                        } catch (_: Exception) {}
+                                        openAllFilesOrAppSettings(context, requiresAllFilesAccess)
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
