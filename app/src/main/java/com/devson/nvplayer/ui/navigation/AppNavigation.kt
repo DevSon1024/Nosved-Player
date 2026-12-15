@@ -53,14 +53,9 @@ import com.devson.nvplayer.ui.screen.settings.FolderScreen
 import com.devson.nvplayer.ui.screen.videolist.VideoListScreen
 import com.devson.nvplayer.ui.screen.FeedScreen
 import com.devson.nvplayer.ui.screen.settings.MpvConfigSettingsScreen
+import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 import com.devson.nvplayer.ui.screen.library.LibraryHomeScreen
 import com.devson.nvplayer.ui.screen.library.SeriesDetailScreen
-import com.devson.nvplayer.ui.screen.vault.VaultScreen
-import com.devson.nvplayer.data.database.AppDatabase
-import com.devson.nvplayer.data.security.VaultFileManager
-import com.devson.nvplayer.data.security.VaultSecurityManager
-import com.devson.nvplayer.viewmodel.VaultAuthViewModel
-import com.devson.nvplayer.viewmodel.VaultGalleryViewModel
 import com.devson.nvplayer.viewmodel.LibraryViewModel
 import com.devson.nvplayer.viewmodel.HomeViewModel
 import com.devson.nvplayer.viewmodel.WatchHistoryViewModel
@@ -123,24 +118,7 @@ fun AppNavigation(
         )
     )
 
-    val database = remember { AppDatabase.getDatabase(context) }
-    val vaultSecurityManager = remember { VaultSecurityManager(context) }
-    val vaultFileManager = remember { VaultFileManager(context, database.vaultDao()) }
-    val vaultAuthViewModel: VaultAuthViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-        factory = VaultAuthViewModel.Factory(
-            application = context.applicationContext as android.app.Application,
-            securityManager = vaultSecurityManager,
-            vaultFileManager = vaultFileManager
-        )
-    )
-    val vaultGalleryViewModel: VaultGalleryViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-        factory = VaultGalleryViewModel.Factory(
-            application = context.applicationContext as android.app.Application,
-            vaultDao = database.vaultDao(),
-            vaultFileManager = vaultFileManager,
-            vaultSecurityManager = vaultSecurityManager
-        )
-    )
+    val vaultFeatureEntry = remember { VaultFeatureProvider.get() }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -438,8 +416,6 @@ fun AppNavigation(
                 },
                 viewModel = videoListViewModel,
                 homeViewModel = homeViewModel,
-                vaultGalleryViewModel = vaultGalleryViewModel,
-                vaultSecurityManager = vaultSecurityManager,
                 onNavigateToVault = {
                     navigateToTopLevel("vault")
                 },
@@ -925,13 +901,21 @@ fun AppNavigation(
         }
 
         composable("vault") {
-            VaultScreen(
-                authViewModel = vaultAuthViewModel,
-                galleryViewModel = vaultGalleryViewModel,
-                onPlayMedia = { entity, file, video ->
-                    val targetVideo = video.copy(uri = Uri.fromFile(file).toString())
+            vaultFeatureEntry.VaultTabScreen(
+                onPlayVaultVideo = { uri, title, _, _ ->
+                    val targetVideo = Video(
+                        uri = uri.toString(),
+                        title = title,
+                        duration = 0L,
+                        folderName = "Vault",
+                        path = uri.path ?: uri.toString(),
+                        size = 0L,
+                        width = 0,
+                        height = 0
+                    )
                     onNavigateToPlayer(targetVideo, listOf(targetVideo))
-                }
+                },
+                onBackClick = safePopBackStack
             )
         }
 

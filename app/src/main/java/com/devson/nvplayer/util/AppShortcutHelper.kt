@@ -34,10 +34,14 @@ object AppShortcutHelper {
                 .setRank(0)
                 .build()
 
+            val vaultIconRes = context.resources
+                .getIdentifier("ic_shortcut_vault", "drawable", context.packageName)
+                .takeIf { it != 0 } ?: android.R.drawable.ic_lock_lock
+
             val vaultShortcut = ShortcutInfoCompat.Builder(context, "shortcut_vault")
                 .setShortLabel(context.getString(R.string.shortcut_vault_short))
                 .setLongLabel(context.getString(R.string.shortcut_vault_long))
-                .setIcon(IconCompat.createWithResource(context, R.drawable.ic_shortcut_vault))
+                .setIcon(IconCompat.createWithResource(context, vaultIconRes))
                 .setIntent(
                     Intent(context, MainActivity::class.java).apply {
                         setPackage(context.packageName)

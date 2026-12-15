@@ -7,8 +7,6 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-import androidx.room.TypeConverters
-
 @Database(
     entities = [
         WatchHistoryEntity::class,
@@ -17,19 +15,16 @@ import androidx.room.TypeConverters
         SeasonEntity::class,
         EpisodeEntity::class,
         MovieEntity::class,
-        VaultEntity::class,
         DailyWatchEntity::class,
         StreakStateEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
-@TypeConverters(VaultConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun watchHistoryDao(): WatchHistoryDao
     abstract fun videoMetadataDao(): VideoMetadataDao
     abstract fun mediaLibraryDao(): MediaLibraryDao
-    abstract fun vaultDao(): VaultDao
     abstract fun dailyWatchDao(): DailyWatchDao
     abstract fun streakDao(): StreakDao
 
@@ -236,6 +231,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // VaultEntity moved to dedicated VaultDatabase in :feature:vault-impl;
+                // leave legacy vault_media table intact for one-time migration on first VaultDatabase open.
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -243,7 +245,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_database"
                 )
-                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
                 .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance
