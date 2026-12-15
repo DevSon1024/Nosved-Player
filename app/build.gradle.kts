@@ -19,6 +19,10 @@ val keystoreProperties = Properties().apply {
         }
     }
 }
+val enableVault = providers.gradleProperty("nosved.enableVault")
+    .map { it.toBoolean() }
+    .getOrElse(false)
+
 val splitApks = !project.hasProperty("noSplits") && !gradle.startParameter.taskNames.any {
     it.contains("debug", ignoreCase = true)
 }
@@ -138,6 +142,12 @@ android {
 }
 
 dependencies {
+    implementation(project(":feature:vault-api"))
+    if (enableVault) {
+        implementation(project(":feature:vault-impl"))
+    } else {
+        implementation(project(":feature:vault-noop"))
+    }
     implementation("com.github.marlboro-advance:mediainfoAndroid:v1.0.0-fix")
     implementation(files("libs/mpvlib-arm64-v8a.aar"))
     implementation(libs.androidx.compose.material.icons.extended)

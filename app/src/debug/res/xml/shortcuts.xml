@@ -17,22 +17,6 @@
     </shortcut>
 
     <shortcut
-        android:shortcutId="shortcut_vault"
-        android:enabled="true"
-        android:icon="@drawable/ic_shortcut_vault"
-        android:shortcutShortLabel="@string/shortcut_vault_short"
-        android:shortcutLongLabel="@string/shortcut_vault_long">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="com.devson.nvplayer.debug"
-            android:targetClass="com.devson.nvplayer.MainActivity">
-            <extra
-                android:name="shortcut_destination"
-                android:value="vault" />
-        </intent>
-    </shortcut>
-
-    <shortcut
         android:shortcutId="shortcut_recycle_bin"
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_recycle_bin"

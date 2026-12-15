@@ -85,10 +85,11 @@ import com.devson.nvplayer.viewmodel.HomeViewModel
 import com.devson.nvplayer.viewmodel.VideoListViewModel
 import com.devson.nvplayer.ui.screens.videolist.state.ExplorerItem
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import com.devson.nvplayer.data.security.VaultSecurityManager
+import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
+import com.devson.nvplayer.feature.vault.api.VaultVideoCandidate
 import com.devson.nvplayer.player.PlaybackLaunchStore
-import com.devson.nvplayer.viewmodel.VaultGalleryViewModel
+import com.devson.nvplayer.ui.common.components.StorageAccessRequiredDialog
+import com.devson.nvplayer.ui.common.components.openAllFilesOrAppSettings
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import com.devson.nvplayer.ui.screen.tools.SubtitleExtractionBottomSheet
@@ -119,8 +120,6 @@ fun VideoListScreen(
     onNetworkHistoryClick: () -> Unit = {},
     viewModel: VideoListViewModel = viewModel(),
     homeViewModel: HomeViewModel,
-    vaultGalleryViewModel: VaultGalleryViewModel? = null,
-    vaultSecurityManager: VaultSecurityManager? = null,
     onNavigateToVault: (() -> Unit)? = null,
     liquidGlassEnabled: Boolean = true
 ) {
@@ -172,23 +171,18 @@ fun VideoListScreen(
         mutableStateOf(canReadStorage(selectedStorage))
     }
 
-    val isStoragePermissionRequired = selectedStorage != null && selectedStorage?.isInternal == false && !isStorageAccessible
+    val vaultFeatureEntry = remember { VaultFeatureProvider.get() }
+    var showStorageDisclosureDialog by remember { mutableStateOf(false) }
+    val isStoragePermissionRequired = vaultFeatureEntry.requiresAllFilesAccess &&
+        selectedStorage != null &&
+        selectedStorage?.isInternal == false &&
+        !isStorageAccessible
 
     val onStoragePermissionClick: () -> Unit = {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                    data = Uri.parse("package:${context.packageName}")
-                }
-                context.startActivity(intent)
-            }
-        } catch (_: Exception) {
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                    context.startActivity(intent)
-                }
-            } catch (_: Exception) {}
+        if (vaultFeatureEntry.requiresAllFilesAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            showStorageDisclosureDialog = true
+        } else {
+            openAllFilesOrAppSettings(context, requiresAllFilesAccess = false)
         }
     }
 
@@ -212,35 +206,8 @@ fun VideoListScreen(
 
     // Subtitle Extraction & Vault states
     var videoForSubtitleExtraction by remember { mutableStateOf<Video?>(null) }
-    var showVaultConfirmDialog by remember { mutableStateOf(false) }
-    var showVaultSetupDialog by remember { mutableStateOf(false) }
     var videosToVault by remember { mutableStateOf<List<Video>>(emptyList()) }
     val snackbarHostState = remember { SnackbarHostState() }
-
-    val vaultPendingIntentSender by vaultGalleryViewModel?.pendingIntentSender?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
-    val vaultIntentSenderLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartIntentSenderForResult()
-    ) {
-        vaultGalleryViewModel?.clearPendingIntentSender()
-        viewModel.loadVideos()
-    }
-
-    LaunchedEffect(vaultPendingIntentSender) {
-        vaultPendingIntentSender?.let { sender ->
-            vaultIntentSenderLauncher.launch(
-                IntentSenderRequest.Builder(sender).build()
-            )
-        }
-    }
-
-    val vaultStatusMessage by vaultGalleryViewModel?.statusMessage?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
-    LaunchedEffect(vaultStatusMessage) {
-        vaultStatusMessage?.let { msg ->
-            snackbarHostState.showSnackbar(msg)
-            vaultGalleryViewModel?.clearStatusMessage()
-            viewModel.loadVideos()
-        }
-    }
 
     val sortedFolderKeys = remember(videosByFolder, viewSettings.sortField, viewSettings.sortDirection) {
         val keys = videosByFolder.keys.toList()
@@ -787,16 +754,11 @@ fun VideoListScreen(
                             selectedFolders = emptySet()
                         },
                         showTagAndShare = true,
-                        onAddToVault = if (vaultGalleryViewModel != null) {
+                        onAddToVault = if (vaultFeatureEntry.isEnabled) {
                             {
                                 val toVault = selectedVideos.toList()
                                 if (toVault.isNotEmpty()) {
-                                    if (vaultSecurityManager?.isPinSet() == true) {
-                                        videosToVault = toVault
-                                        showVaultConfirmDialog = true
-                                    } else {
-                                        showVaultSetupDialog = true
-                                    }
+                                    videosToVault = toVault
                                 }
                             }
                         } else null,
@@ -1281,100 +1243,21 @@ fun VideoListScreen(
         )
     }
 
-    if (showVaultSetupDialog) {
-        AlertDialog(
-            onDismissRequest = { showVaultSetupDialog = false },
-            title = {
-                Text(
-                    text = "Vault Not Set Up",
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleLarge
-                )
-            },
-            text = {
-                Text(
-                    text = "A PIN has not been created for your Vault yet. Set up your Vault security first to lock videos.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showVaultSetupDialog = false
-                        onNavigateToVault?.invoke()
-                    }
-                ) {
-                    Text("Set Up Vault")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showVaultSetupDialog = false }) {
-                    Text("Cancel")
-                }
-            },
-            shape = RoundedCornerShape(24.dp)
+    if (showStorageDisclosureDialog) {
+        StorageAccessRequiredDialog(
+            onDismiss = { showStorageDisclosureDialog = false }
         )
     }
 
-    if (showVaultConfirmDialog) {
-        val count = videosToVault.size
-        AlertDialog(
-            onDismissRequest = {
-                showVaultConfirmDialog = false
-                videosToVault = emptyList()
-            },
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            },
-            title = {
-                Text(
-                    text = if (count == 1) "Move to Vault?" else "Move $count Videos to Vault?",
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleLarge
-                )
-            },
-            text = {
-                Text(
-                    text = if (count == 1) {
-                        "This video will be encrypted and moved into your private vault. It will no longer appear in your public gallery."
-                    } else {
-                        "These $count videos will be encrypted and moved into your private vault. They will no longer appear in your public gallery."
-                    },
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val uris = videosToVault.map { Uri.parse(it.uri) }
-                        val titles = videosToVault.map { it.title }
-                        showVaultConfirmDialog = false
-                        selectedVideos = emptySet()
-                        selectedFolders = emptySet()
-                        vaultGalleryViewModel?.importVideos(uris, titles)
-                        videosToVault = emptyList()
-                    }
-                ) {
-                    Text("Move to Vault")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showVaultConfirmDialog = false
-                        videosToVault = emptyList()
-                    }
-                ) {
-                    Text("Cancel")
-                }
-            },
-            shape = RoundedCornerShape(24.dp)
-        )
-    }
+    vaultFeatureEntry.VideoListVaultHost(
+        videosToMove = videosToVault.map { VaultVideoCandidate(it.uri, it.title) },
+        onClearSelection = {
+            videosToVault = emptyList()
+            selectedVideos = emptySet()
+            selectedFolders = emptySet()
+        },
+        onNavigateToVault = { onNavigateToVault?.invoke() }
+    )
 }
 
 @Composable

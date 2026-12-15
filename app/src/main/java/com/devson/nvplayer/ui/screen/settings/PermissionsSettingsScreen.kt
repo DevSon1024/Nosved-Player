@@ -1,10 +1,16 @@
 package com.devson.nvplayer.ui.screen.settings
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import androidx.core.content.ContextCompat
+import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
+import com.devson.nvplayer.ui.common.components.StorageAccessRequiredDialog
+import com.devson.nvplayer.ui.common.components.openAllFilesOrAppSettings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,11 +43,13 @@ fun PermissionsSettingsScreen(
     onHighlightConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val requiresAllFilesAccess = remember { VaultFeatureProvider.get().requiresAllFilesAccess }
+    var showAllFilesDisclosureDialog by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var hasAllFilesAccess by remember {
         mutableStateOf(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (requiresAllFilesAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Environment.isExternalStorageManager()
             } else {
                 true
@@ -49,13 +57,34 @@ fun PermissionsSettingsScreen(
         )
     }
 
+    var hasMediaPermission by remember {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED
+            } else {
+                ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+            }
+        )
+    }
+
     LifecycleResumeEffect(Unit) {
-        hasAllFilesAccess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        hasAllFilesAccess = if (requiresAllFilesAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Environment.isExternalStorageManager()
         } else {
             true
         }
+        hasMediaPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED
+        } else {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        }
         onPauseOrDispose { }
+    }
+
+    if (showAllFilesDisclosureDialog) {
+        StorageAccessRequiredDialog(
+            onDismiss = { showAllFilesDisclosureDialog = false }
+        )
     }
 
     Scaffold(
@@ -152,8 +181,9 @@ fun PermissionsSettingsScreen(
                 }
             }
 
-            // All Files Access Permission Card
+            // Storage Permission Card
             item {
+                val isGranted = if (requiresAllFilesAccess) hasAllFilesAccess else hasMediaPermission
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -180,7 +210,7 @@ fun PermissionsSettingsScreen(
                                         .size(40.dp)
                                         .clip(CircleShape)
                                         .background(
-                                            if (hasAllFilesAccess) MaterialTheme.colorScheme.primaryContainer
+                                            if (isGranted) MaterialTheme.colorScheme.primaryContainer
                                             else MaterialTheme.colorScheme.errorContainer
                                         ),
                                     contentAlignment = Alignment.Center
@@ -188,7 +218,7 @@ fun PermissionsSettingsScreen(
                                     Icon(
                                         imageVector = Icons.Filled.FolderShared,
                                         contentDescription = null,
-                                        tint = if (hasAllFilesAccess) MaterialTheme.colorScheme.onPrimaryContainer
+                                        tint = if (isGranted) MaterialTheme.colorScheme.onPrimaryContainer
                                         else MaterialTheme.colorScheme.onErrorContainer,
                                         modifier = Modifier.size(22.dp)
                                     )
@@ -196,12 +226,16 @@ fun PermissionsSettingsScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
                                     Text(
-                                        text = "All Files Access",
+                                        text = if (requiresAllFilesAccess) "All Files Access" else "Media Video Access",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) "MANAGE_EXTERNAL_STORAGE" else "Standard Storage",
+                                        text = when {
+                                            requiresAllFilesAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> "MANAGE_EXTERNAL_STORAGE"
+                                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> "READ_MEDIA_VIDEO"
+                                            else -> "READ_EXTERNAL_STORAGE"
+                                        },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -211,7 +245,7 @@ fun PermissionsSettingsScreen(
                             // Status Chip
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = if (hasAllFilesAccess) MaterialTheme.colorScheme.primaryContainer
+                                color = if (isGranted) MaterialTheme.colorScheme.primaryContainer
                                 else MaterialTheme.colorScheme.errorContainer
                             ) {
                                 Row(
@@ -219,18 +253,18 @@ fun PermissionsSettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        imageVector = if (hasAllFilesAccess) Icons.Filled.CheckCircle else Icons.Filled.Warning,
+                                        imageVector = if (isGranted) Icons.Filled.CheckCircle else Icons.Filled.Warning,
                                         contentDescription = null,
-                                        tint = if (hasAllFilesAccess) MaterialTheme.colorScheme.onPrimaryContainer
+                                        tint = if (isGranted) MaterialTheme.colorScheme.onPrimaryContainer
                                         else MaterialTheme.colorScheme.onErrorContainer,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = if (hasAllFilesAccess) "Granted" else "Denied",
+                                        text = if (isGranted) "Granted" else "Denied",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (hasAllFilesAccess) MaterialTheme.colorScheme.onPrimaryContainer
+                                        color = if (isGranted) MaterialTheme.colorScheme.onPrimaryContainer
                                         else MaterialTheme.colorScheme.onErrorContainer
                                     )
                                 }
@@ -240,31 +274,29 @@ fun PermissionsSettingsScreen(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = "Enables Nosved Player to scan, display, and play videos located inside hidden folders (such as .VedInsta or .hide) and directories outside Android MediaStore.",
+                            text = if (requiresAllFilesAccess) {
+                                "Enables Nosved Player to scan, display, and play videos located inside hidden folders (such as .VedInsta or .hide) and directories outside Android MediaStore."
+                            } else {
+                                "Enables Nosved Player to browse and play videos from your device library via Android MediaStore."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        if (!requiresAllFilesAccess || Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                             Button(
                                 onClick = {
-                                    try {
-                                        val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                                            data = Uri.parse("package:${context.packageName}")
-                                        }
-                                        context.startActivity(intent)
-                                    } catch (_: Exception) {
-                                        try {
-                                            val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                                            context.startActivity(intent)
-                                        } catch (_: Exception) {}
+                                    if (requiresAllFilesAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !hasAllFilesAccess) {
+                                        showAllFilesDisclosureDialog = true
+                                    } else {
+                                        openAllFilesOrAppSettings(context, requiresAllFilesAccess)
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
-                                colors = if (hasAllFilesAccess) {
+                                colors = if (isGranted) {
                                     ButtonDefaults.filledTonalButtonColors()
                                 } else {
                                     ButtonDefaults.buttonColors()
@@ -277,7 +309,12 @@ fun PermissionsSettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = if (hasAllFilesAccess) "Manage / Revoke in System Settings" else "Grant All Files Access"
+                                    text = when {
+                                        requiresAllFilesAccess && isGranted -> "Manage / Revoke in System Settings"
+                                        requiresAllFilesAccess -> "Grant All Files Access"
+                                        isGranted -> "Manage in System Settings"
+                                        else -> "Grant Media Permission"
+                                    }
                                 )
                             }
                         } else {

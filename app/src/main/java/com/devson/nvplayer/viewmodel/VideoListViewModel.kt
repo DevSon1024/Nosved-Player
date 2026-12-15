@@ -593,6 +593,10 @@ class VideoListViewModel(
     }
 
     fun discoverHiddenVideos() {
+        if (!com.devson.nvplayer.feature.vault.api.VaultFeatureProvider.get().requiresAllFilesAccess) {
+            _isDiscoveringHidden.value = false
+            return
+        }
         hiddenDiscoveryJob?.cancel()
         hiddenDiscoveryJob = viewModelScope.launch(Dispatchers.IO) {
             _isDiscoveringHidden.value = true

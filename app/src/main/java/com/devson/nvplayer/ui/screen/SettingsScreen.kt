@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.devson.nvplayer.BuildConfig
 import com.devson.nvplayer.R
+import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 import com.devson.nvplayer.ui.common.components.AnimatedNosvedLogo
 import com.devson.nvplayer.ui.screen.settings.SettingsSearchEntry
 import com.devson.nvplayer.ui.screen.settings.buildSettingsSearchIndex
@@ -147,7 +148,10 @@ fun SettingsScreen(
         }
     }
 
-    LaunchedEffect(debouncedQuery, searchableItems) {
+    val isVaultEnabled = remember { VaultFeatureProvider.get().isEnabled }
+    val requiresAllFilesAccess = remember { VaultFeatureProvider.get().requiresAllFilesAccess }
+
+    LaunchedEffect(debouncedQuery, searchableItems, isVaultEnabled, requiresAllFilesAccess) {
         val q = debouncedQuery.lowercase()
         if (q.isEmpty()) {
             filteredResults = emptyList()
@@ -155,10 +159,13 @@ fun SettingsScreen(
         } else {
             val matches = withContext(Dispatchers.Default) {
                 searchableItems.filter { entry ->
-                    entry.title.lowercase().contains(q) ||
-                        entry.subtitle.lowercase().contains(q) ||
-                        entry.category.lowercase().contains(q) ||
-                        entry.keywords.lowercase().contains(q)
+                    (isVaultEnabled || entry.id != "top_privacy_vault") &&
+                        (requiresAllFilesAccess || entry.id != "folder_scan_mode") && (
+                        entry.title.lowercase().contains(q) ||
+                            entry.subtitle.lowercase().contains(q) ||
+                            entry.category.lowercase().contains(q) ||
+                            entry.keywords.lowercase().contains(q)
+                        )
                 }
             }
             filteredResults = matches
@@ -448,20 +455,22 @@ fun SettingsScreen(
                                 if (highlightedItemId == "storage_analyzer") highlightedItemId = null
                             }
                         )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 72.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        )
-                        SettingsItemRow(
-                            icon = Icons.Default.Lock,
-                            title = "Privacy Vault",
-                            subtitle = "Encrypted storage for private videos",
-                            onClick = onNavigateToVault,
-                            isHighlighted = highlightedItemId == "privacy_vault",
-                            onHighlightFinished = {
-                                if (highlightedItemId == "privacy_vault") highlightedItemId = null
-                            }
-                        )
+                        if (isVaultEnabled) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 72.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            )
+                            SettingsItemRow(
+                                icon = Icons.Default.Lock,
+                                title = "Privacy Vault",
+                                subtitle = "Encrypted storage for private videos",
+                                onClick = onNavigateToVault,
+                                isHighlighted = highlightedItemId == "privacy_vault",
+                                onHighlightFinished = {
+                                    if (highlightedItemId == "privacy_vault") highlightedItemId = null
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -959,7 +968,11 @@ private fun SettingsSearchEmptyState(
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "Try searching for theme, gestures, subtitles, or vault",
+            text = if (VaultFeatureProvider.get().isEnabled) {
+                "Try searching for theme, gestures, subtitles, or vault"
+            } else {
+                "Try searching for theme, gestures, or subtitles"
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

@@ -7,6 +7,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.devson.nvplayer.MainActivity
 import com.devson.nvplayer.R
+import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 
 object AppShortcutHelper {
 
@@ -34,10 +35,14 @@ object AppShortcutHelper {
                 .setRank(0)
                 .build()
 
+            val vaultIconRes = context.resources
+                .getIdentifier("ic_shortcut_vault", "drawable", context.packageName)
+                .takeIf { it != 0 } ?: android.R.drawable.ic_lock_lock
+
             val vaultShortcut = ShortcutInfoCompat.Builder(context, "shortcut_vault")
                 .setShortLabel(context.getString(R.string.shortcut_vault_short))
                 .setLongLabel(context.getString(R.string.shortcut_vault_long))
-                .setIcon(IconCompat.createWithResource(context, R.drawable.ic_shortcut_vault))
+                .setIcon(IconCompat.createWithResource(context, vaultIconRes))
                 .setIntent(
                     Intent(context, MainActivity::class.java).apply {
                         setPackage(context.packageName)
@@ -79,10 +84,18 @@ object AppShortcutHelper {
                 .setRank(3)
                 .build()
 
-            ShortcutManagerCompat.setDynamicShortcuts(
-                context,
-                listOf(videoListShortcut, vaultShortcut, recycleBinShortcut, networkShortcut)
-            )
+            val shortcuts = buildList {
+                add(videoListShortcut)
+                if (VaultFeatureProvider.get().isEnabled) {
+                    add(vaultShortcut)
+                }
+                add(recycleBinShortcut)
+                add(networkShortcut)
+            }
+            if (!VaultFeatureProvider.get().isEnabled) {
+                ShortcutManagerCompat.removeDynamicShortcuts(context, listOf("shortcut_vault"))
+            }
+            ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)
         } catch (_: Exception) {
             // Graceful degradation
         }

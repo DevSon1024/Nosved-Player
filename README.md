@@ -194,7 +194,19 @@ cd Nosved-Player
 
 # Build a release APK
 ./gradlew assembleRelease
+
+# Build without the Privacy Vault & MANAGE_EXTERNAL_STORAGE (Play Store / standard build)
+./gradlew assembleRelease -Pnosved.enableVault=false
 ```
+
+#### Modular Vault Toggle ([`gradle.properties`](gradle.properties))
+
+The Privacy Vault and `MANAGE_EXTERNAL_STORAGE` (All Files Access / Hidden Folders) are isolated into plug-and-play feature modules (`:feature:vault-api`, `:feature:vault-impl`, and `:feature:vault-noop`) controlled by a single property in [`gradle.properties`](gradle.properties):
+
+| `nosved.enableVault` | Module Included | Included Capabilities |
+| :--- | :--- | :--- |
+| `true` *(default)* | `:feature:vault-impl` | Full build with encrypted Privacy Vault, `VaultDatabase`, Hidden Folders scan, and `MANAGE_EXTERNAL_STORAGE`. |
+| `false` | `:feature:vault-noop` | Standard / Play Store security based build with zero Vault code/UI, no Hidden Folders scan, and no `MANAGE_EXTERNAL_STORAGE` permission. |
 
 ---
 

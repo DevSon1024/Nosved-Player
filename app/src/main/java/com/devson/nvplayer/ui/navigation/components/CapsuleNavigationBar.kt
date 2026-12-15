@@ -84,6 +84,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 import com.devson.nvplayer.ui.common.components.LiquidGlassBarBackground
 import com.devson.nvplayer.ui.common.components.rememberLiquidGlassBorderBrush
 import kotlinx.coroutines.withTimeoutOrNull
@@ -142,33 +143,44 @@ fun CapsuleNavigationBar(
     var lastClickTime by remember { mutableLongStateOf(0L) }
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
-    val items = remember {
-        listOf(
-            NavigationTabItem(
-                route = "library",
-                title = "Library",
-                selectedIcon = Icons.Filled.VideoLibrary,
-                unselectedIcon = Icons.Outlined.VideoLibrary
-            ),
-            NavigationTabItem(
-                route = "video_list",
-                title = "Folders",
-                selectedIcon = Icons.Filled.Folder,
-                unselectedIcon = Icons.Outlined.Folder
-            ),
-            NavigationTabItem(
-                route = "vault",
-                title = "Vault",
-                selectedIcon = Icons.Filled.Lock,
-                unselectedIcon = Icons.Outlined.Lock
-            ),
-            NavigationTabItem(
-                route = "settings",
-                title = "Settings",
-                selectedIcon = Icons.Filled.Settings,
-                unselectedIcon = Icons.Outlined.Settings
+    val showVaultTab = remember { VaultFeatureProvider.get().isEnabled }
+    val items = remember(showVaultTab) {
+        buildList {
+            add(
+                NavigationTabItem(
+                    route = "library",
+                    title = "Library",
+                    selectedIcon = Icons.Filled.VideoLibrary,
+                    unselectedIcon = Icons.Outlined.VideoLibrary
+                )
             )
-        )
+            add(
+                NavigationTabItem(
+                    route = "video_list",
+                    title = "Folders",
+                    selectedIcon = Icons.Filled.Folder,
+                    unselectedIcon = Icons.Outlined.Folder
+                )
+            )
+            if (showVaultTab) {
+                add(
+                    NavigationTabItem(
+                        route = "vault",
+                        title = "Vault",
+                        selectedIcon = Icons.Filled.Lock,
+                        unselectedIcon = Icons.Outlined.Lock
+                    )
+                )
+            }
+            add(
+                NavigationTabItem(
+                    route = "settings",
+                    title = "Settings",
+                    selectedIcon = Icons.Filled.Settings,
+                    unselectedIcon = Icons.Outlined.Settings
+                )
+            )
+        }
     }
 
     val activeIndex = items.indexOfFirst { it.route == currentRoute }

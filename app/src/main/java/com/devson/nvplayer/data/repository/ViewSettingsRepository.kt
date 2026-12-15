@@ -10,6 +10,7 @@ import com.devson.nvplayer.domain.model.ViewMode
 import com.devson.nvplayer.domain.model.ViewSettings
 import com.devson.nvplayer.domain.model.ThumbnailMode
 import com.devson.nvplayer.domain.model.HomeSection
+import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -113,7 +114,14 @@ class ViewSettingsRepository private constructor(context: Context) {
             },
             thumbnailFramePosition = prefs.getFloat("thumbnail_frame_position", 33f),
             newVideoDaysThreshold = prefs.getInt("new_video_days_threshold", 7),
-            showHiddenFolders = prefs.getBoolean("show_hidden_folders", false),
+            showHiddenFolders = run {
+                val allowHiddenFolders = VaultFeatureProvider.get().requiresAllFilesAccess
+                val rawShowHidden = prefs.getBoolean("show_hidden_folders", false)
+                if (!allowHiddenFolders && rawShowHidden) {
+                    prefs.edit().putBoolean("show_hidden_folders", false).apply()
+                }
+                allowHiddenFolders && rawShowHidden
+            },
             autoScrollToLastPlayed = prefs.getBoolean("auto_scroll_to_last_played", true)
         )
     }
@@ -165,7 +173,8 @@ class ViewSettingsRepository private constructor(context: Context) {
     }
 
     suspend fun updateShowHiddenFolders(show: Boolean) {
-        updateSettings { it.copy(showHiddenFolders = show) }
+        val effective = show && VaultFeatureProvider.get().requiresAllFilesAccess
+        updateSettings { it.copy(showHiddenFolders = effective) }
     }
 
     suspend fun updateShowQuickFab(show: Boolean) {

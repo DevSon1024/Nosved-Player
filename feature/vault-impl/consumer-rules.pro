@@ -1,0 +1,1 @@
+-keep class com.devson.nvplayer.feature.vault.impl.RealVaultFeatureEntry { *; }
