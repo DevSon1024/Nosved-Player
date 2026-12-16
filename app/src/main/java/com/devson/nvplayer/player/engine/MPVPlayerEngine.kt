@@ -10,6 +10,7 @@ import com.devson.nvplayer.data.repository.PlaybackSettings
 import com.devson.nvplayer.data.repository.PlaybackSettingsRepository
 import com.devson.nvplayer.player.model.AspectMode
 import com.devson.nvplayer.player.model.AudioDecoderMode
+import com.devson.nvplayer.player.model.StereoMode
 import com.devson.nvplayer.player.model.ChapterInfo
 import com.devson.nvplayer.player.model.DecoderMode
 import com.devson.nvplayer.player.model.HdrType
@@ -597,6 +598,42 @@ class MPVPlayerEngine(private val context: Context) : PlayerEngine, MPVLib.Event
 
     override fun setUseSwAudioDecoder(enabled: Boolean) {
         setAudioDecoder(if (enabled) AudioDecoderMode.SOFTWARE else AudioDecoderMode.AUTOMATIC)
+    }
+
+    override fun setAudioDelay(delayMs: Long) {
+        if (!isInitialized) return
+        try {
+            MPVLib.setPropertyDouble("audio-delay", delayMs / 1000.0)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to set audio-delay to ${delayMs}ms", e)
+        }
+    }
+
+    override fun setAvSyncEnabled(enabled: Boolean) {
+        if (!isInitialized) return
+        try {
+            val mode = if (enabled) "audio" else "desync"
+            MPVLib.setPropertyString("video-sync", mode)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to set video-sync mode", e)
+        }
+    }
+
+    override fun setStereoMode(mode: StereoMode, videoRotation: Long) {
+        if (!isInitialized) return
+        try {
+            val filter = when (mode) {
+                StereoMode.STEREO -> ""
+                StereoMode.MONO -> "lavfi=[pan=mono|c0=0.5*c0+0.5*c1]"
+                StereoMode.REVERSE_STEREO -> "lavfi=[pan=stereo|c0=c1|c1=c0]"
+                StereoMode.AUTO_REVERSE_STEREO -> {
+                    if (videoRotation == 180L) "lavfi=[pan=stereo|c0=c1|c1=c0]" else ""
+                }
+            }
+            MPVLib.setPropertyString("af", filter)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to set stereo mode $mode", e)
+        }
     }
 
     private fun applyEffectiveAudioDecoder() {

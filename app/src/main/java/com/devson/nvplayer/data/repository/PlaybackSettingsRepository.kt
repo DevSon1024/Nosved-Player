@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.devson.nvplayer.player.model.AspectMode
 import com.devson.nvplayer.player.model.AudioDecoderMode
 import com.devson.nvplayer.player.model.DecoderMode
+import com.devson.nvplayer.player.model.StereoMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,7 +71,7 @@ class PlaybackSettingsRepository(context: Context) {
             "show_up_next_queue", "queue_layout_mode", "is_ambient_mode_enabled",
             "is_seek_thumbnail_enabled", "ambient_blur_style",
             "whitelisted_folders", "folder_filter_mode", "save_brightness_level", "show_stats_overlay",
-            "use_sw_audio_decoder", "audio_decoder_mode" -> {
+            "use_sw_audio_decoder", "audio_decoder_mode", "av_sync_enabled", "stereo_mode" -> {
                 _playbackSettingsFlow.value = loadPlaybackSettings()
             }
         }
@@ -344,6 +345,14 @@ class PlaybackSettingsRepository(context: Context) {
                 )
             } catch (e: Exception) {
                 AudioDecoderMode.AUTOMATIC
+            },
+            avSyncEnabled = prefs.getBoolean("av_sync_enabled", true),
+            stereoMode = try {
+                StereoMode.valueOf(
+                    prefs.getString("stereo_mode", StereoMode.STEREO.name) ?: StereoMode.STEREO.name
+                )
+            } catch (e: Exception) {
+                StereoMode.STEREO
             }
         )
     }
@@ -438,6 +447,8 @@ class PlaybackSettingsRepository(context: Context) {
                 putBoolean("save_brightness_level", updated.saveBrightnessLevel)
                 putBoolean("use_sw_audio_decoder", updated.useSwAudioDecoder)
                 putString("audio_decoder_mode", updated.audioDecoderMode.name)
+                putBoolean("av_sync_enabled", updated.avSyncEnabled)
+                putString("stereo_mode", updated.stereoMode.name)
                 apply()
             }
         }
@@ -712,6 +723,14 @@ class PlaybackSettingsRepository(context: Context) {
                 useSwAudioDecoder = (mode == AudioDecoderMode.SOFTWARE)
             )
         }
+    }
+
+    suspend fun updateAvSyncEnabled(enabled: Boolean) {
+        updatePlaybackSettings { it.copy(avSyncEnabled = enabled) }
+    }
+
+    suspend fun updateStereoMode(mode: StereoMode) {
+        updatePlaybackSettings { it.copy(stereoMode = mode) }
     }
 
     suspend fun updateEnhanceMode(mode: EnhanceMode) {

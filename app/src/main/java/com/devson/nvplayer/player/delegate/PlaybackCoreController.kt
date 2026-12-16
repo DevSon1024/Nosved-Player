@@ -16,6 +16,7 @@ import com.devson.nvplayer.player.engine.PlayerState
 import com.devson.nvplayer.player.model.AspectMode
 import com.devson.nvplayer.player.model.AudioDecoderMode
 import com.devson.nvplayer.player.model.DecoderMode
+import com.devson.nvplayer.player.model.StereoMode
 import com.devson.nvplayer.player.state.PreFetchedVideoMetadata
 import com.devson.nvplayer.player.tracker.WatchTracker
 import `is`.xyz.mpv.MPVLib
@@ -75,6 +76,9 @@ class PlaybackCoreController(
     private val _audioBoostVolume = MutableStateFlow(100)
     val audioBoostVolume: StateFlow<Int> = _audioBoostVolume.asStateFlow()
 
+    private val _audioDelayMs = MutableStateFlow(0L)
+    val audioDelayMs: StateFlow<Long> = _audioDelayMs.asStateFlow()
+
     init {
         val playbackSettings = settingsRepo.playbackSettingsFlow
         _savedBrightness.value = if (playbackSettings.value.saveBrightnessLevel) {
@@ -114,6 +118,7 @@ class PlaybackCoreController(
                     if (isVideoLoaded()) {
                         Log.d(TAG, "Applying audio decoder change immediately: ${settings.audioDecoderMode}")
                         playerEngine.setAudioDecoder(settings.audioDecoderMode)
+                        applySwAudioFeatures(settings)
                     }
                 }
                 if (lastAspectMode != settings.aspectMode) {
@@ -271,6 +276,7 @@ class PlaybackCoreController(
         _isHwSupported.value = true
         hwdecEverActiveForCurrentVideo = false
         lastSeekActionTimeMs = 0L
+        resetAudioSyncForNewVideo()
     }
 
     fun applyOnVideoLoad(settings: PlaybackSettings) {
@@ -388,6 +394,63 @@ class PlaybackCoreController(
             settingsRepo.updateUseSwAudioDecoder(enabled)
         }
         playerEngine.setUseSwAudioDecoder(enabled)
+        val settings = settingsRepo.playbackSettingsFlow.value
+        if (enabled) {
+            playerEngine.setAudioDelay(_audioDelayMs.value)
+            playerEngine.setAvSyncEnabled(settings.avSyncEnabled)
+            playerEngine.setStereoMode(settings.stereoMode, playerEngine.videoRotation.value)
+        } else {
+            playerEngine.setAudioDelay(0L)
+            playerEngine.setAvSyncEnabled(true)
+            playerEngine.setStereoMode(StereoMode.STEREO)
+        }
+    }
+
+    fun setAudioDelay(delayMs: Long) {
+        val settings = settingsRepo.playbackSettingsFlow.value
+        if (!settings.useSwAudioDecoder) return
+        val clamped = delayMs.coerceIn(-10_000L, 10_000L)
+        _audioDelayMs.value = clamped
+        playerEngine.setAudioDelay(clamped)
+    }
+
+    fun adjustAudioDelay(deltaMs: Long) {
+        setAudioDelay(_audioDelayMs.value + deltaMs)
+    }
+
+    fun toggleAvSync(enabled: Boolean) {
+        scope.launch {
+            settingsRepo.updateAvSyncEnabled(enabled)
+        }
+        if (settingsRepo.playbackSettingsFlow.value.useSwAudioDecoder) {
+            playerEngine.setAvSyncEnabled(enabled)
+        }
+    }
+
+    fun setStereoMode(mode: StereoMode) {
+        scope.launch {
+            settingsRepo.updateStereoMode(mode)
+        }
+        if (settingsRepo.playbackSettingsFlow.value.useSwAudioDecoder) {
+            playerEngine.setStereoMode(mode, playerEngine.videoRotation.value)
+        }
+    }
+
+    private fun applySwAudioFeatures(settings: com.devson.nvplayer.data.repository.PlaybackSettings) {
+        if (settings.useSwAudioDecoder) {
+            playerEngine.setAudioDelay(_audioDelayMs.value)
+            playerEngine.setAvSyncEnabled(settings.avSyncEnabled)
+            playerEngine.setStereoMode(settings.stereoMode, playerEngine.videoRotation.value)
+        } else {
+            playerEngine.setAudioDelay(0L)
+            playerEngine.setAvSyncEnabled(true)
+            playerEngine.setStereoMode(StereoMode.STEREO)
+        }
+    }
+
+    fun resetAudioSyncForNewVideo() {
+        _audioDelayMs.value = 0L
+        applySwAudioFeatures(settingsRepo.playbackSettingsFlow.value)
     }
 
     fun setAudioDecoderMode(mode: AudioDecoderMode) {

@@ -24,6 +24,7 @@ import com.devson.nvplayer.player.model.AudioDecoderMode
 import com.devson.nvplayer.player.model.ChapterInfo
 import com.devson.nvplayer.player.model.DecoderMode
 import com.devson.nvplayer.player.model.HdrType
+import com.devson.nvplayer.player.model.StereoMode
 import com.devson.nvplayer.player.model.TrackInfo
 import com.devson.nvplayer.player.state.PreFetchedVideoMetadata
 import com.devson.nvplayer.player.state.SeekPreviewState
@@ -157,6 +158,7 @@ class PlayerViewModel(
     val savedVolume: StateFlow<Int> = playbackCoreController.savedVolume
     val audioBoosterEnabled: StateFlow<Boolean> = playbackCoreController.audioBoosterEnabled
     val audioBoostVolume: StateFlow<Int> = playbackCoreController.audioBoostVolume
+    val audioDelayMs: StateFlow<Long> = playbackCoreController.audioDelayMs
     val isHybridSubtitleActive: StateFlow<Boolean> = subtitleController.isHybridSubtitleActive
 
     val isFrameCaptureMode: StateFlow<Boolean> = visualEffectsController.isFrameCaptureMode
@@ -545,6 +547,14 @@ class PlayerViewModel(
     fun selectAudioTrack(id: Int) = playbackCoreController.selectAudioTrack(id)
 
     fun toggleUseSwAudioDecoder(enabled: Boolean) = playbackCoreController.toggleUseSwAudioDecoder(enabled)
+
+    fun setAudioDelay(delayMs: Long) = playbackCoreController.setAudioDelay(delayMs)
+
+    fun adjustAudioDelay(deltaMs: Long) = playbackCoreController.adjustAudioDelay(deltaMs)
+
+    fun toggleAvSync(enabled: Boolean) = playbackCoreController.toggleAvSync(enabled)
+
+    fun setStereoMode(mode: StereoMode) = playbackCoreController.setStereoMode(mode)
 
     fun setAudioDecoderMode(mode: AudioDecoderMode) = playbackCoreController.setAudioDecoderMode(mode)
 

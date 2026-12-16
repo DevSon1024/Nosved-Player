@@ -76,6 +76,7 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devson.nvplayer.data.repository.PlaybackSettings
 import com.devson.nvplayer.domain.model.LayoutMode
 import com.devson.nvplayer.domain.model.Video
@@ -294,6 +295,7 @@ private fun PlayerSideSheets(
         }
     }
 
+    val audioDelayMs = activeViewModel?.audioDelayMs?.collectAsStateWithLifecycle()?.value ?: 0L
     AudioSettingsSideSheet(
         visible = visibleAudioSheet,
         audioTracks = audioTracks,
@@ -301,8 +303,15 @@ private fun PlayerSideSheets(
         useSwAudioDecoder = playbackSettings.useSwAudioDecoder,
         activeAudioDecoder = activeAudioDecoder,
         audioDecoderError = audioDecoderError,
+        audioDelayMs = audioDelayMs,
+        avSyncEnabled = playbackSettings.avSyncEnabled,
+        stereoMode = playbackSettings.stereoMode,
         onToggleAudioBooster = onToggleAudioBooster,
         onToggleUseSwAudioDecoder = { activeViewModel?.toggleUseSwAudioDecoder(it) },
+        onAdjustAudioDelay = { delta -> activeViewModel?.adjustAudioDelay(delta) },
+        onResetAudioDelay = { activeViewModel?.setAudioDelay(0L) },
+        onToggleAvSync = { activeViewModel?.toggleAvSync(it) },
+        onSelectStereoMode = { activeViewModel?.setStereoMode(it) },
         onSelectAudioTrack = { activeViewModel?.selectAudioTrack(it) },
         onDismiss = onDismissAudioSheet
     )
