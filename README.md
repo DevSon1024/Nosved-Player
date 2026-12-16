@@ -15,8 +15,6 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" />
   &nbsp;
-  <img src="https://img.shields.io/badge/Kotlin-100%25-B125EA?style=for-the-badge&logo=kotlin&logoColor=white" />
-  &nbsp;
   <img src="https://img.shields.io/badge/Engine-MPV-FF6B6B?style=for-the-badge&logoColor=white" />
   &nbsp;
   <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" />
@@ -49,19 +47,6 @@
 Originally built on ExoPlayer, Nosved Player has been **completely re-engineered** to run on the **`mpv-android`** engine the same battle-tested media engine powering desktop MPV. This architecture merges a **minimal and clean Material Design 3 UI** with the raw decoding power of MPV, delivering unmatched format compatibility, hardware acceleration, and seamless video playing.
 
 > **Result:** A video player that feels premium and native on Android, while handling every format, codec, and subtitle track your library can throw at it.
-
----
-
-## Why MPV?
-
-| Feature            | ExoPlayer | MPV Engine                   |
-| ------------------ | --------- | ---------------------------- |
-| Format Support     | Good      | **Exceptional (all codecs)** |
-| HW Decoding        | Standard  | **mediacodec + HW+**         |
-| Subtitle Rendering | Basic     | **Advanced ASS/SRT**         |
-| Color Enhancement  | None      | **Real-time Gamma/Hue/Sat**  |
-| Audio Boost        | Limited   | **Up to 200% amplification** |
-| Config Flexibility | Fixed     | **mpv.conf in-app editor**   |
 
 ---
 
@@ -206,18 +191,13 @@ The Privacy Vault and `MANAGE_EXTERNAL_STORAGE` (All Files Access / Hidden Folde
 | `nosved.enableVault` | Module Included | Included Capabilities |
 | :--- | :--- | :--- |
 | `true` *(default)* | `:feature:vault-impl` | Full build with encrypted Privacy Vault, `VaultDatabase`, Hidden Folders scan, and `MANAGE_EXTERNAL_STORAGE`. |
-| `false` | `:feature:vault-noop` | Standard / Play Store security based build with zero Vault code/UI, no Hidden Folders scan, and no `MANAGE_EXTERNAL_STORAGE` permission. |
+| `false` | `:feature:vault-noop` | Standard / Play Store based build with zero Vault code/UI, no Hidden Folders scan, and no `MANAGE_EXTERNAL_STORAGE` permission. |
 
 ---
 
 ## 🙏 Acknowledgements
 
-Special thanks to [**Ritesh Pandit (@Riteshp2001)**](https://github.com/Riteshp2001) and the [**mpvRx**](https://github.com/Riteshp2001/mpvRx) project for the inspiration and foundational work on:
-
-| Contribution            | Description                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| MPV Config Editor       | The in-app `mpv.conf` editor concept for tweaking the MPV engine directly from the UI |
-| Thumbnail Generation    | Approach to generating and displaying video thumbnails within an MPV-backed player    |
+Special thanks to [**Ritesh Pandit (@Riteshp2001)**](https://github.com/Riteshp2001) and the [**mpvRx**](https://github.com/Riteshp2001/mpvRx) project for the inspiration and foundational work on MPV Config Editor && Thumbnail Generation.
 
 ---
 
