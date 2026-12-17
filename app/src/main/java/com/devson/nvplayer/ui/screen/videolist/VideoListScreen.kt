@@ -92,7 +92,9 @@ import com.devson.nvplayer.ui.common.components.StorageAccessRequiredDialog
 import com.devson.nvplayer.ui.common.components.openAllFilesOrAppSettings
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
+import com.devson.nvplayer.ui.screen.playlists.AddToPlaylistBottomSheet
 import com.devson.nvplayer.ui.screen.tools.SubtitleExtractionBottomSheet
+import com.devson.nvplayer.viewmodel.PlaylistViewModel
 import kotlin.collections.get
 
 private fun canReadStorage(storage: com.devson.nvplayer.domain.model.StorageVolumeInfo?): Boolean {
@@ -120,10 +122,16 @@ fun VideoListScreen(
     onNetworkHistoryClick: () -> Unit = {},
     viewModel: VideoListViewModel = viewModel(),
     homeViewModel: HomeViewModel,
+    playlistViewModel: PlaylistViewModel? = null,
     onNavigateToVault: (() -> Unit)? = null,
     liquidGlassEnabled: Boolean = true
 ) {
     val context = LocalContext.current
+    val favoriteUris by (playlistViewModel?.favoriteUris?.collectAsStateWithLifecycle(initialValue = emptySet())
+        ?: remember { mutableStateOf(emptySet()) })
+    val watchLaterUris by (playlistViewModel?.watchLaterUris?.collectAsStateWithLifecycle(initialValue = emptySet())
+        ?: remember { mutableStateOf(emptySet()) })
+    var playlistTargetVideos by remember { mutableStateOf<List<Video>?>(null) }
     var hasPermission by remember {
         mutableStateOf(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -762,6 +770,14 @@ fun VideoListScreen(
                                 }
                             }
                         } else null,
+                        onAddToPlaylist = if (playlistViewModel != null) {
+                            {
+                                val toAdd = selectedVideos.toList()
+                                if (toAdd.isNotEmpty()) {
+                                    playlistTargetVideos = toAdd
+                                }
+                            }
+                        } else null,
                         onExtractSubtitles = {
                             videoForSubtitleExtraction = selectedVideos.firstOrNull()
                         }
@@ -958,6 +974,8 @@ fun VideoListScreen(
                                         settings = viewSettings,
                                         selectedVideos = selectedVideos,
                                         historyMap = historyMap,
+                                        favoriteUris = favoriteUris,
+                                        watchLaterUris = watchLaterUris,
                                         folderKey = folder.name,
                                         onVideoClick = { video ->
                                             if (isSelectionActive) {
@@ -969,6 +987,9 @@ fun VideoListScreen(
                                         onVideoLongClick = { video ->
                                             selectedVideos = if (video in selectedVideos) selectedVideos - video else selectedVideos + video
                                         },
+                                        onToggleFavorite = playlistViewModel?.let { vm -> { video -> vm.toggleFavorite(video) } },
+                                        onToggleWatchLater = playlistViewModel?.let { vm -> { video -> vm.toggleWatchLater(video) } },
+                                        onAddToPlaylist = playlistViewModel?.let { { video -> playlistTargetVideos = listOf(video) } },
                                         listState = videoListState,
                                         gridState = videoGridState,
                                         contentPadding = listContentPadding,
@@ -989,6 +1010,8 @@ fun VideoListScreen(
                                 settings = viewSettings,
                                 selectedVideos = selectedVideos,
                                 historyMap = historyMap,
+                                favoriteUris = favoriteUris,
+                                watchLaterUris = watchLaterUris,
                                 folderKey = "ALL_FILES",
                                 onVideoClick = { video ->
                                     if (isSelectionActive) {
@@ -1000,6 +1023,9 @@ fun VideoListScreen(
                                 onVideoLongClick = { video ->
                                     selectedVideos = if (video in selectedVideos) selectedVideos - video else selectedVideos + video
                                 },
+                                onToggleFavorite = playlistViewModel?.let { vm -> { video -> vm.toggleFavorite(video) } },
+                                onToggleWatchLater = playlistViewModel?.let { vm -> { video -> vm.toggleWatchLater(video) } },
+                                onAddToPlaylist = playlistViewModel?.let { { video -> playlistTargetVideos = listOf(video) } },
                                 listState = videoListState,
                                 gridState = videoGridState,
                                 contentPadding = listContentPadding,
@@ -1050,6 +1076,8 @@ fun VideoListScreen(
                                     selectedFolders = selectedFolders,
                                     selectedVideos = selectedVideos,
                                     historyMap = historyMap,
+                                    favoriteUris = favoriteUris,
+                                    watchLaterUris = watchLaterUris,
                                     onFolderClick = { folder ->
                                         if (isSelectionActive) {
                                             selectedFolders = if (folder in selectedFolders) selectedFolders - folder else selectedFolders + folder
@@ -1070,6 +1098,9 @@ fun VideoListScreen(
                                     onVideoLongClick = { video ->
                                         selectedVideos = if (video in selectedVideos) selectedVideos - video else selectedVideos + video
                                     },
+                                    onToggleFavorite = playlistViewModel?.let { vm -> { video -> vm.toggleFavorite(video) } },
+                                    onToggleWatchLater = playlistViewModel?.let { vm -> { video -> vm.toggleWatchLater(video) } },
+                                    onAddToPlaylist = playlistViewModel?.let { { video -> playlistTargetVideos = listOf(video) } },
                                     listState = folderListState,
                                     gridState = folderGridState,
                                     contentPadding = PaddingValues(bottom = listBottomPadding),
@@ -1240,6 +1271,19 @@ fun VideoListScreen(
         SubtitleExtractionBottomSheet(
             video = video,
             onDismissRequest = { videoForSubtitleExtraction = null }
+        )
+    }
+
+    val activePlaylistTargets = playlistTargetVideos
+    if (activePlaylistTargets != null && playlistViewModel != null) {
+        AddToPlaylistBottomSheet(
+            videos = activePlaylistTargets,
+            playlistViewModel = playlistViewModel,
+            onDismiss = {
+                playlistTargetVideos = null
+                selectedVideos = emptySet()
+                selectedFolders = emptySet()
+            }
         )
     }
 

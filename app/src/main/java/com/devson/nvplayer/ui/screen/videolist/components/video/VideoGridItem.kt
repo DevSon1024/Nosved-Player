@@ -7,9 +7,16 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.WatchLater
+import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,9 +48,14 @@ fun VideoGridItem(
     settings: ViewSettings,
     isSelected: Boolean = false,
     isRecentlyPlayed: Boolean = false,
+    isFavorite: Boolean = false,
+    isWatchLater: Boolean = false,
     lastPositionMs: Long = 0L,
     onClick: (Video) -> Unit,
-    onLongClick: (Video) -> Unit
+    onLongClick: (Video) -> Unit,
+    onToggleFavorite: ((Video) -> Unit)? = null,
+    onToggleWatchLater: ((Video) -> Unit)? = null,
+    onAddToPlaylist: ((Video) -> Unit)? = null
 ) {
     val haptic  = LocalHapticFeedback.current
     val isDense = settings.gridColumns >= 3
@@ -125,6 +137,25 @@ fun VideoGridItem(
                     if (!isSelected) {
                         WatchStateBadge(watchState, isLarge = true)
                         VideoThumbnailBadges(video, settings, isGrid = true)
+                        if (isFavorite) {
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.Black.copy(alpha = 0.6f),
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp)
+                                    .size(24.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Favorite,
+                                        contentDescription = "Favorite",
+                                        tint = Color(0xFFFF4D6D),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                     WatchProgressBar(lastPositionMs, video.duration)
                     ThumbnailSelectionOverlay(isSelected)
@@ -153,6 +184,16 @@ fun VideoGridItem(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         VideoMetadataChips(video, settings, lastPositionMs, isGrid = true)
+                    }
+                    if (onToggleFavorite != null || onToggleWatchLater != null || onAddToPlaylist != null) {
+                        GridVideoOverflowMenu(
+                            video = video,
+                            isFavorite = isFavorite,
+                            isWatchLater = isWatchLater,
+                            onToggleFavorite = onToggleFavorite,
+                            onToggleWatchLater = onToggleWatchLater,
+                            onAddToPlaylist = onAddToPlaylist
+                        )
                     }
                 }
             }
@@ -210,6 +251,25 @@ fun VideoGridItem(
                 if (!isSelected) {
                     WatchStateBadge(watchState, isLarge = settings.gridColumns <= 2)
                     VideoThumbnailBadges(video, settings, isGrid = true)
+                    if (isFavorite) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.Black.copy(alpha = 0.6f),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                                .size(22.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Filled.Favorite,
+                                    contentDescription = "Favorite",
+                                    tint = Color(0xFFFF4D6D),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
+                    }
                 }
  
                 // Watch-progress bar
@@ -219,29 +279,118 @@ fun VideoGridItem(
                 ThumbnailSelectionOverlay(isSelected, isDense)
             }
  
-            // Bottom label (hidden in dense ≥3 columns - too cramped)
+            // Bottom label (hidden in dense >=3 columns - too cramped)
             if (!isDense) {
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 10.dp, top = 6.dp, end = 10.dp, bottom = 10.dp)
+                        .padding(start = 10.dp, top = 6.dp, end = 4.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = displayTitle,
-                        style      = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines   = 2,
-                        overflow   = TextOverflow.Ellipsis,
-                        color      = when {
-                            isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-                            isRecentlyPlayed -> MaterialTheme.colorScheme.primary
-                            watchState is VideoWatchState.Completed -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    VideoMetadataChips(video, settings, lastPositionMs, isGrid = true)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = displayTitle,
+                            style      = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines   = 2,
+                            overflow   = TextOverflow.Ellipsis,
+                            color      = when {
+                                isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
+                                isRecentlyPlayed -> MaterialTheme.colorScheme.primary
+                                watchState is VideoWatchState.Completed -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        VideoMetadataChips(video, settings, lastPositionMs, isGrid = true)
+                    }
+                    if (onToggleFavorite != null || onToggleWatchLater != null || onAddToPlaylist != null) {
+                        GridVideoOverflowMenu(
+                            video = video,
+                            isFavorite = isFavorite,
+                            isWatchLater = isWatchLater,
+                            onToggleFavorite = onToggleFavorite,
+                            onToggleWatchLater = onToggleWatchLater,
+                            onAddToPlaylist = onAddToPlaylist
+                        )
+                    }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridVideoOverflowMenu(
+    video: Video,
+    isFavorite: Boolean,
+    isWatchLater: Boolean,
+    onToggleFavorite: ((Video) -> Unit)?,
+    onToggleWatchLater: ((Video) -> Unit)?,
+    onAddToPlaylist: ((Video) -> Unit)?
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { menuExpanded = true },
+            modifier = Modifier.size(28.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = "More options",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false }
+        ) {
+            if (onToggleFavorite != null) {
+                DropdownMenuItem(
+                    text = { Text(if (isFavorite) "Unfavorite" else "Favorite") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = null,
+                            tint = if (isFavorite) Color(0xFFFF4D6D) else LocalContentColor.current
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onToggleFavorite(video)
+                    }
+                )
+            }
+            if (onToggleWatchLater != null) {
+                DropdownMenuItem(
+                    text = { Text(if (isWatchLater) "Remove from Watch Later" else "Add to Watch Later") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (isWatchLater) Icons.Filled.WatchLater else Icons.Outlined.WatchLater,
+                            contentDescription = null
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onToggleWatchLater(video)
+                    }
+                )
+            }
+            if (onAddToPlaylist != null) {
+                DropdownMenuItem(
+                    text = { Text("Add to Playlist...") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
+                            contentDescription = null
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onAddToPlaylist(video)
+                    }
+                )
             }
         }
     }

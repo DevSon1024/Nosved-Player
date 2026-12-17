@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
@@ -68,7 +69,8 @@ fun VideoSelectionBottomBar(
     onShare: () -> Unit,
     onMarkStatus: (String) -> Unit,
     onAddToVault: (() -> Unit)? = null,
-    onExtractSubtitles: (() -> Unit)? = null
+    onExtractSubtitles: (() -> Unit)? = null,
+    onAddToPlaylist: (() -> Unit)? = null
 ) {
     VideoSelectionBottomBar(
         selectedVideos = selectedVideos,
@@ -80,6 +82,7 @@ fun VideoSelectionBottomBar(
         onMarkStatus = onMarkStatus,
         onAddToVault = onAddToVault,
         onExtractSubtitles = onExtractSubtitles,
+        onAddToPlaylist = onAddToPlaylist,
         showTagAndShare = true
     )
 }
@@ -95,6 +98,7 @@ fun VideoSelectionBottomBar(
     onMarkStatus: (String) -> Unit,
     onAddToVault: (() -> Unit)? = null,
     onExtractSubtitles: (() -> Unit)? = null,
+    onAddToPlaylist: (() -> Unit)? = null,
     showTagAndShare: Boolean
 ) {
     var showTagDialog by remember { mutableStateOf(false) }
@@ -184,7 +188,15 @@ fun VideoSelectionBottomBar(
                         onClick = onRename
                     )
                 }
-                // 5. Tagging
+                // 5. Playlist
+                if (onAddToPlaylist != null) {
+                    ActionColumn(
+                        icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+                        label = "Playlist",
+                        onClick = onAddToPlaylist
+                    )
+                }
+                // 6. Tagging
                 if (showTagAndShare) {
                     ActionColumn(
                         icon = Icons.AutoMirrored.Filled.Label,

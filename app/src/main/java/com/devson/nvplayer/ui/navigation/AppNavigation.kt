@@ -56,7 +56,10 @@ import com.devson.nvplayer.ui.screen.settings.MpvConfigSettingsScreen
 import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 import com.devson.nvplayer.ui.screen.library.LibraryHomeScreen
 import com.devson.nvplayer.ui.screen.library.SeriesDetailScreen
+import com.devson.nvplayer.ui.screen.playlists.PlaylistDetailScreen
+import com.devson.nvplayer.ui.screen.playlists.PlaylistsScreen
 import com.devson.nvplayer.viewmodel.LibraryViewModel
+import com.devson.nvplayer.viewmodel.PlaylistViewModel
 import com.devson.nvplayer.viewmodel.HomeViewModel
 import com.devson.nvplayer.viewmodel.WatchHistoryViewModel
 import com.devson.nvplayer.viewmodel.SettingsViewModel
@@ -117,6 +120,7 @@ fun AppNavigation(
             videoListViewModel = videoListViewModel
         )
     )
+    val playlistViewModel: PlaylistViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 
     val vaultFeatureEntry = remember { VaultFeatureProvider.get() }
 
@@ -428,6 +432,7 @@ fun AppNavigation(
                 },
                 viewModel = videoListViewModel,
                 homeViewModel = homeViewModel,
+                playlistViewModel = playlistViewModel,
                 onNavigateToVault = {
                     navigateToTopLevel("vault")
                 },
@@ -820,6 +825,7 @@ fun AppNavigation(
         composable("library") {
             LibraryHomeScreen(
                 viewModel = libraryViewModel,
+                playlistViewModel = playlistViewModel,
                 onMediaClick = { item ->
                     PerfTracer.markVideoClick("library_home")
                     val allCandidateVideos = videoListViewModel.rawVideosFlat.value.ifEmpty { videoListViewModel.videosFlat.value }
@@ -870,7 +876,43 @@ fun AppNavigation(
                     navController.navigate("streak") {
                         launchSingleTop = true
                     }
+                },
+                onNavigateToPlaylists = {
+                    navController.navigate("playlists") {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToPlaylistDetail = { playlistId ->
+                    navController.navigate("playlist_detail/$playlistId") {
+                        launchSingleTop = true
+                    }
                 }
+            )
+        }
+
+        composable("playlists") {
+            PlaylistsScreen(
+                playlistViewModel = playlistViewModel,
+                allVideosFlow = videoListViewModel.videosFlat,
+                onPlaylistClick = { playlistId ->
+                    navController.navigate("playlist_detail/$playlistId") {
+                        launchSingleTop = true
+                    }
+                },
+                onBack = safePopBackStack
+            )
+        }
+
+        composable(
+            route = "playlist_detail/{playlistId}",
+            arguments = listOf(navArgument("playlistId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val playlistId = backStackEntry.arguments?.getLong("playlistId") ?: 0L
+            PlaylistDetailScreen(
+                playlistId = playlistId,
+                playlistViewModel = playlistViewModel,
+                allVideosFlow = videoListViewModel.videosFlat,
+                onBack = safePopBackStack
             )
         }
 

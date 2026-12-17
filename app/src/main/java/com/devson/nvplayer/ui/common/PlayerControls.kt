@@ -225,6 +225,7 @@ fun PlayerControls(
     onScrubCancel: (() -> Unit)? = null,
     onSeekTap: ((Long) -> Unit)? = null,
     onToggleRemainingTime: () -> Unit = {},
+    topBarPlaylistSlot: @Composable () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -438,6 +439,8 @@ fun PlayerControls(
                 if (showBatteryClockOverlay) {
                     BatteryAndClockOverlay()
                 }
+
+                topBarPlaylistSlot()
 
                 if (effectiveTopRight.isNotEmpty()) {
                     DynamicControlCapsule(

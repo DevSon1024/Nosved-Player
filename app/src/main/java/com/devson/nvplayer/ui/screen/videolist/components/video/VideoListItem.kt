@@ -10,8 +10,14 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.WatchLater
+import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -44,10 +50,15 @@ fun VideoListItem(
     settings: ViewSettings,
     isSelected: Boolean = false,
     isRecentlyPlayed: Boolean = false,
+    isFavorite: Boolean = false,
+    isWatchLater: Boolean = false,
     lastPositionMs: Long = 0L,
     onClick: (Video) -> Unit,
     onLongClick: (Video) -> Unit,
-    onInfoClick: (() -> Unit)? = null
+    onInfoClick: (() -> Unit)? = null,
+    onToggleFavorite: ((Video) -> Unit)? = null,
+    onToggleWatchLater: ((Video) -> Unit)? = null,
+    onAddToPlaylist: ((Video) -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
  
@@ -152,6 +163,27 @@ fun VideoListItem(
                     WatchStateBadge(watchState, isLarge = false)
                 }
 
+                // Favorite heart badge (top-right)
+                if (isFavorite && !isSelected) {
+                    Surface(
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        color = Color.Black.copy(alpha = 0.6f),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .size(20.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.Favorite,
+                                contentDescription = "Favorite",
+                                tint = Color(0xFFFF4D6D),
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
+                    }
+                }
+
                 // Duration badge (shown only when displayLengthOverThumbnail is true)
                 if (settings.showLength && settings.displayLengthOverThumbnail && !isSelected) {
                     DurationBadge(video.duration, isGrid = false)
@@ -219,6 +251,74 @@ fun VideoListItem(
                         tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
                         modifier = Modifier.size(20.dp)
                     )
+                }
+            }
+
+            if (onToggleFavorite != null || onToggleWatchLater != null || onAddToPlaylist != null) {
+                var menuExpanded by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = "More options",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        if (onToggleFavorite != null) {
+                            DropdownMenuItem(
+                                text = { Text(if (isFavorite) "Unfavorite" else "Favorite") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                        contentDescription = null,
+                                        tint = if (isFavorite) Color(0xFFFF4D6D) else LocalContentColor.current
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onToggleFavorite(video)
+                                }
+                            )
+                        }
+                        if (onToggleWatchLater != null) {
+                            DropdownMenuItem(
+                                text = { Text(if (isWatchLater) "Remove from Watch Later" else "Add to Watch Later") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = if (isWatchLater) Icons.Filled.WatchLater else Icons.Outlined.WatchLater,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onToggleWatchLater(video)
+                                }
+                            )
+                        }
+                        if (onAddToPlaylist != null) {
+                            DropdownMenuItem(
+                                text = { Text("Add to Playlist...") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onAddToPlaylist(video)
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }

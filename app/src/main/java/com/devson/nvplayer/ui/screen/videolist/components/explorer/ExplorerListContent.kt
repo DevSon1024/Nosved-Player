@@ -54,10 +54,15 @@ fun ExplorerListContent(
     selectedFolders: Set<VideoFolder>,
     selectedVideos: Set<Video>,
     historyMap: Map<String, WatchHistory> = emptyMap(),
+    favoriteUris: Set<String> = emptySet(),
+    watchLaterUris: Set<String> = emptySet(),
     onFolderClick: (VideoFolder) -> Unit,
     onFolderLongClick: (VideoFolder) -> Unit,
     onVideoClick: (Video) -> Unit,
     onVideoLongClick: (Video) -> Unit,
+    onToggleFavorite: ((Video) -> Unit)? = null,
+    onToggleWatchLater: ((Video) -> Unit)? = null,
+    onAddToPlaylist: ((Video) -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     gridState: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -193,9 +198,14 @@ fun ExplorerListContent(
                             settings = settings,
                             isSelected = video in selectedVideos,
                             isRecentlyPlayed = isRecentlyPlayed,
+                            isFavorite = video.uri in favoriteUris,
+                            isWatchLater = video.uri in watchLaterUris,
                             lastPositionMs = historyMap[video.uri]?.lastPositionMs ?: 0L,
                             onClick = onClick,
-                            onLongClick = onLongClick
+                            onLongClick = onLongClick,
+                            onToggleFavorite = onToggleFavorite,
+                            onToggleWatchLater = onToggleWatchLater,
+                            onAddToPlaylist = onAddToPlaylist
                         )
                     }
                 }
@@ -265,9 +275,14 @@ fun ExplorerListContent(
                             settings = settings,
                             isSelected = video in selectedVideos,
                             isRecentlyPlayed = isRecentlyPlayed,
+                            isFavorite = video.uri in favoriteUris,
+                            isWatchLater = video.uri in watchLaterUris,
                             lastPositionMs = historyMap[video.uri]?.lastPositionMs ?: 0L,
                             onClick = onClick,
-                            onLongClick = onLongClick
+                            onLongClick = onLongClick,
+                            onToggleFavorite = onToggleFavorite,
+                            onToggleWatchLater = onToggleWatchLater,
+                            onAddToPlaylist = onAddToPlaylist
                         )
                     }
                 }

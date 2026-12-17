@@ -55,18 +55,27 @@ import com.devson.nvplayer.ui.screen.library.components.ContinueWatchingRow
 import com.devson.nvplayer.ui.screen.library.components.MediaHeroCarousel
 import com.devson.nvplayer.ui.screen.library.components.MediaPosterCard
 import com.devson.nvplayer.ui.screen.library.components.RecentlyAddedRow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.WatchLater
+import com.devson.nvplayer.domain.model.PlaylistType
 import com.devson.nvplayer.viewmodel.LibraryViewModel
+import com.devson.nvplayer.viewmodel.PlaylistViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryHomeScreen(
     viewModel: LibraryViewModel,
+    playlistViewModel: PlaylistViewModel? = null,
     onMediaClick: (LibraryMediaItem) -> Unit,
     onSeriesClick: (Long) -> Unit,
     onNavigateToSearch: (String) -> Unit,
     onPlayStream: (Uri) -> Unit = {},
     onNetworkHistoryClick: () -> Unit = {},
     onNavigateToStreak: () -> Unit = {},
+    onNavigateToPlaylists: () -> Unit = {},
+    onNavigateToPlaylistDetail: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -315,6 +324,17 @@ fun LibraryHomeScreen(
                                         selectedCategory = selectedCategory,
                                         onSelectCategory = { viewModel.selectCategory(it) }
                                     )
+                                }
+
+                                // 2b. Playlists Quick Access Strip
+                                if (playlistViewModel != null) {
+                                    item(key = "playlists_quick_strip") {
+                                        LibraryPlaylistsQuickStrip(
+                                            playlistViewModel = playlistViewModel,
+                                            onOpenPlaylists = onNavigateToPlaylists,
+                                            onOpenPlaylistDetail = onNavigateToPlaylistDetail
+                                        )
+                                    }
                                 }
 
                                 if (state.allItems.isEmpty()) {
@@ -603,4 +623,78 @@ private fun LibraryQuickFab(
         },
         onNetworkStreamClick = onNetworkStreamClick
     )
+}
+
+@Composable
+private fun LibraryPlaylistsQuickStrip(
+    playlistViewModel: PlaylistViewModel,
+    onOpenPlaylists: () -> Unit,
+    onOpenPlaylistDetail: (Long) -> Unit
+) {
+    val playlists by playlistViewModel.playlistsState.collectAsStateWithLifecycle()
+    val favorites = remember(playlists) { playlists.firstOrNull { it.type == PlaylistType.FAVORITES } }
+    val watchLater = remember(playlists) { playlists.firstOrNull { it.type == PlaylistType.WATCH_LATER } }
+    val customCount = remember(playlists) { playlists.count { !it.isSystem } }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        AssistChip(
+            onClick = {
+                if (favorites != null) onOpenPlaylistDetail(favorites.id) else onOpenPlaylists()
+            },
+            label = {
+                val count = favorites?.videoCount ?: 0
+                Text(if (count > 0) "Favorites ($count)" else "Favorites")
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Filled.Favorite,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(18.dp)
+                )
+            },
+            shape = CircleShape
+        )
+
+        AssistChip(
+            onClick = {
+                if (watchLater != null) onOpenPlaylistDetail(watchLater.id) else onOpenPlaylists()
+            },
+            label = {
+                val count = watchLater?.videoCount ?: 0
+                Text(if (count > 0) "Watch Later ($count)" else "Watch Later")
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Filled.WatchLater,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            },
+            shape = CircleShape
+        )
+
+        AssistChip(
+            onClick = onOpenPlaylists,
+            label = {
+                Text(if (customCount > 0) "Playlists ($customCount)" else "Playlists")
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            },
+            shape = CircleShape
+        )
+    }
 }
