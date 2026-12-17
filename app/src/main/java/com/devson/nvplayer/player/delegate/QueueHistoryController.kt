@@ -55,6 +55,12 @@ class QueueHistoryController(
     private val _isQueueVisible = MutableStateFlow(false)
     val isQueueVisible: StateFlow<Boolean> = _isQueueVisible.asStateFlow()
 
+    private val _activePlaylistId = MutableStateFlow<Long?>(null)
+    val activePlaylistId: StateFlow<Long?> = _activePlaylistId.asStateFlow()
+
+    private val _activePlaylistName = MutableStateFlow<String?>(null)
+    val activePlaylistName: StateFlow<String?> = _activePlaylistName.asStateFlow()
+
     val currentVideoId: StateFlow<String?> = currentUriFlow
         .map { it?.toString() }
         .stateIn(scope, SharingStarted.WhileSubscribed(5000), null)
@@ -123,6 +129,11 @@ class QueueHistoryController(
 
     fun setQueueVisible(visible: Boolean) {
         _isQueueVisible.value = visible
+    }
+
+    fun setPlaylistContext(playlistId: Long?, playlistName: String?) {
+        _activePlaylistId.value = playlistId
+        _activePlaylistName.value = playlistName
     }
 
     fun setPlaylist(playlistUris: List<Uri>) {

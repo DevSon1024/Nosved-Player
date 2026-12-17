@@ -18,7 +18,10 @@ data class PlaybackLaunchPayload(
     val startIndex: Int = 0,
     val isVaultVideo: Boolean = false,
     val isFolderMode: Boolean = false,
-    val folderName: String? = null
+    val folderName: String? = null,
+    val playlistId: Long? = null,
+    val playlistName: String? = null,
+    val isShuffled: Boolean = false
 )
 
 /**
@@ -33,6 +36,8 @@ object PlaybackLaunchStore {
     const val EXTRA_INITIAL_WIDTH = "extra_initial_width"
     const val EXTRA_INITIAL_HEIGHT = "extra_initial_height"
     const val EXTRA_INITIAL_ROTATION = "extra_initial_rotation"
+    const val EXTRA_PLAYLIST_ID = "extra_playlist_id"
+    const val EXTRA_PLAYLIST_NAME = "extra_playlist_name"
 
     private val store = ConcurrentHashMap<String, PlaybackLaunchPayload>()
 
