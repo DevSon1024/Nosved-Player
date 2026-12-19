@@ -17,9 +17,21 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+import com.devson.nvplayer.ui.theme.expressivePressScale as themeExpressivePressScale
+
 fun Float.roundToTwoDecimals(): Float {
     return (this * 100.0f).roundToInt() / 100.0f
 }
+
+fun Modifier.expressivePressScale(
+    pressedScale: Float = 0.96f,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null
+): Modifier = themeExpressivePressScale(
+    pressedScale = pressedScale,
+    enabled = enabled,
+    interactionSource = interactionSource
+)
 
 fun Modifier.repeatingClickable(
     initialDelayMillis: Long = 300,

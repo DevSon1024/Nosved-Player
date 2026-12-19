@@ -51,6 +51,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devson.nvplayer.ui.theme.LocalMotionConfig
+import com.devson.nvplayer.ui.theme.NosvedMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -96,15 +98,16 @@ fun FastScroller(
                 }
             }
 
+            val reducedMotion = LocalMotionConfig.current.reducedMotion
             val alpha by animateFloatAsState(
                 targetValue = if (isThumbVisible) 1f else 0f,
-                animationSpec = tween(durationMillis = 250),
+                animationSpec = NosvedMotion.effectsOrReduced(reducedMotion, NosvedMotion.effectsDefault()),
                 label = "fast_scroll_alpha"
             )
 
             val thumbWidth by animateDpAsState(
                 targetValue = if (isDragging) 8.dp else 4.dp,
-                animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
+                animationSpec = NosvedMotion.spatialOrReduced(reducedMotion, NosvedMotion.spatialFast()),
                 label = "fast_scroll_width"
             )
 
@@ -213,8 +216,10 @@ fun FastScroller(
                     ) {
                         AnimatedVisibility(
                             visible = isDragging && badgeText.isNotBlank(),
-                            enter = fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.7f),
-                            exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.7f)
+                            enter = fadeIn(NosvedMotion.effectsOrReduced(reducedMotion, NosvedMotion.effectsFast())) +
+                                scaleIn(NosvedMotion.spatialOrReduced(reducedMotion, NosvedMotion.spatialFast()), initialScale = 0.7f),
+                            exit = fadeOut(NosvedMotion.effectsOrReduced(reducedMotion, NosvedMotion.effectsFast())) +
+                                scaleOut(NosvedMotion.spatialOrReduced(reducedMotion, NosvedMotion.spatialFast()), targetScale = 0.7f)
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(

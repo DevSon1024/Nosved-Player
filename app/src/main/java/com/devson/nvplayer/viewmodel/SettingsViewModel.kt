@@ -16,6 +16,7 @@ import com.devson.nvplayer.data.repository.PlaybackSettingsRepository
 import com.devson.nvplayer.data.repository.ViewSettingsRepository
 import com.devson.nvplayer.ui.theme.AppThemePalette
 import com.devson.nvplayer.ui.theme.AppThemePaletteHelper
+import com.devson.nvplayer.ui.theme.NavAnimationStyle
 import com.devson.nvplayer.domain.model.PlayerButton
 import com.devson.nvplayer.domain.model.ControlRegion
 import com.devson.nvplayer.domain.model.DefaultScreen
@@ -91,6 +92,28 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val selectedPalette: StateFlow<AppThemePalette> = settingsRepo.selectedPaletteFlow
         .map { key -> AppThemePaletteHelper.fromKey(key) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppThemePalette.BLUE)
+
+    val navAnimationStyle: StateFlow<NavAnimationStyle> = settingsRepo.navAnimationStyleFlow
+        .map { key -> NavAnimationStyle.fromKey(key) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NavAnimationStyle.EXPRESSIVE)
+
+    val swipeBetweenMainTabs: StateFlow<Boolean> = settingsRepo.swipeBetweenMainTabsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val autoHideNavBarOnScroll: StateFlow<Boolean> = settingsRepo.autoHideNavBarOnScrollFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setNavAnimationStyle(style: NavAnimationStyle) {
+        viewModelScope.launch { settingsRepo.setNavAnimationStyle(style.name) }
+    }
+
+    fun setSwipeBetweenMainTabs(enabled: Boolean) {
+        viewModelScope.launch { settingsRepo.setSwipeBetweenMainTabs(enabled) }
+    }
+
+    fun setAutoHideNavBarOnScroll(enabled: Boolean) {
+        viewModelScope.launch { settingsRepo.setAutoHideNavBarOnScroll(enabled) }
+    }
 
     fun setDarkTheme(isDark: Boolean) {
         viewModelScope.launch { settingsRepo.setDarkTheme(isDark) }

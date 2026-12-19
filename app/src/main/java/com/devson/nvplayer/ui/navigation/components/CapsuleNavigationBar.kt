@@ -6,6 +6,7 @@ import android.graphics.Shader
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -23,15 +24,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
@@ -74,6 +79,8 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -87,9 +94,14 @@ import androidx.compose.ui.unit.sp
 import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 import com.devson.nvplayer.ui.common.components.LiquidGlassBarBackground
 import com.devson.nvplayer.ui.common.components.rememberLiquidGlassBorderBrush
+import com.devson.nvplayer.ui.theme.LocalMotionConfig
+import com.devson.nvplayer.ui.theme.LocalReducedMotion
+import com.devson.nvplayer.ui.theme.NosvedMotion
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.tanh
 
 private const val LIQUID_CAPSULE_SHADER_SRC = """
     uniform float2 resolution;
@@ -128,6 +140,51 @@ data class NavigationTabItem(
     val unselectedIcon: ImageVector
 )
 
+/**
+ * Lightweight, zero-jank collapse-on-scroll controller for [CapsuleNavigationBar].
+ * Updates [collapseFraction] (0f = expanded, 1f = collapsed) in a snapshot float state
+ * that should be read strictly inside [graphicsLayer] to avoid Scaffold relayout.
+ */
+class FloatingNavScrollBehavior(
+    private val collapseRangePx: Float = 240f
+) {
+    var collapseFraction by mutableFloatStateOf(0f)
+        private set
+
+    fun expand() {
+        collapseFraction = 0f
+    }
+
+    val nestedScrollConnection = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            val delta = available.y
+            if (delta < -1f) {
+                // Scrolling down -> hide dock smoothly
+                collapseFraction = (collapseFraction + (-delta) / collapseRangePx).coerceIn(0f, 1f)
+            } else if (delta > 1f) {
+                // Scrolling up -> reveal dock immediately
+                collapseFraction = (collapseFraction - (delta * 1.35f) / collapseRangePx).coerceIn(0f, 1f)
+            }
+            return Offset.Zero
+        }
+    }
+}
+
+@Composable
+fun rememberFloatingNavScrollBehavior(
+    enabled: Boolean = true
+): FloatingNavScrollBehavior {
+    val density = LocalDensity.current
+    val rangePx = with(density) { 120.dp.toPx() }
+    return remember(rangePx, enabled) {
+        FloatingNavScrollBehavior(collapseRangePx = rangePx)
+    }.also { behavior ->
+        if (!enabled && behavior.collapseFraction != 0f) {
+            behavior.expand()
+        }
+    }
+}
+
 @Composable
 fun CapsuleNavigationBar(
     visible: Boolean,
@@ -137,11 +194,20 @@ fun CapsuleNavigationBar(
     onTabReselect: ((String) -> Unit)? = null,
     liquidGlassEnabled: Boolean = true,
     backdropLayer: GraphicsLayer? = null,
-    containerOffsetInRoot: Offset = Offset.Zero
+    containerOffsetInRoot: Offset = Offset.Zero,
+    pagerState: PagerState? = null,
+    scrollBehavior: FloatingNavScrollBehavior? = null,
+    autoHideOnScroll: Boolean = true
 ) {
     val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val motionConfig = LocalMotionConfig.current
+    val reducedMotion = motionConfig.reducedMotion || LocalReducedMotion.current
+    val effectiveLiquidGlass = liquidGlassEnabled && motionConfig.enableBlurEffects
     var lastClickTime by remember { mutableLongStateOf(0L) }
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val isImeOpen = WindowInsets.ime.getBottom(density) > 0
+    val effectiveVisible = visible && !isImeOpen
 
     val showVaultTab = remember { VaultFeatureProvider.get().isEnabled }
     val items = remember(showVaultTab) {
@@ -193,9 +259,21 @@ fun CapsuleNavigationBar(
     var movingForward by remember { mutableStateOf(true) }
     var isDragging by remember { mutableStateOf(false) }
     var dragCenterPx by remember { mutableFloatStateOf(0f) }
+    var rawOvershootPx by remember { mutableFloatStateOf(0f) }
+    val maxRubberBandPx = with(density) { 10.dp.toPx() }
+    val animatedOvershootPx by animateFloatAsState(
+        targetValue = if (isDragging && !reducedMotion) {
+            tanh(rawOvershootPx / (maxRubberBandPx * 4f)) * maxRubberBandPx
+        } else {
+            0f
+        },
+        animationSpec = NosvedMotion.spatialOrReduced(reducedMotion, NosvedMotion.spatialFast()),
+        label = "dock_rubber_band"
+    )
 
     // Keep target index in sync with external navigation (e.g. back press or deep link)
     LaunchedEffect(currentRoute) {
+        scrollBehavior?.expand()
         if (!isDragging && activeIndex >= 0 && activeIndex != targetIndex) {
             movingForward = activeIndex > targetIndex
             targetIndex = activeIndex
@@ -213,34 +291,43 @@ fun CapsuleNavigationBar(
         0f
     }
 
-    val leftTargetPx = if (isDragging && tabWidthPx > 0f) {
-        (dragCenterPx - tabWidthPx / 2f).coerceIn(0f, (barWidthPx - tabWidthPx).coerceAtLeast(0f))
+    val isPagerDriven = pagerState != null && !isDragging && tabWidthPx > 0f
+    val pagerContinuousPos = if (pagerState != null) {
+        (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+            .coerceIn(0f, (items.size - 1).coerceAtLeast(0).toFloat())
     } else {
-        tabWidthPx * targetIndex
+        targetIndex.toFloat()
     }
-    val rightTargetPx = if (isDragging && tabWidthPx > 0f) {
-        leftTargetPx + tabWidthPx
+    val pagerStretchFactor = if (pagerState != null && !reducedMotion) {
+        val frac = pagerState.currentPageOffsetFraction.let { abs(it) }.coerceIn(0f, 1f)
+        sin(frac * Math.PI).toFloat()
     } else {
-        tabWidthPx * (targetIndex + 1)
+        0f
     }
 
-    val leadingSpring = remember {
-        spring<Float>(
-            dampingRatio = 0.76f,
-            stiffness = 1600f
-        )
+    val leftTargetPx = when {
+        isDragging && tabWidthPx > 0f ->
+            (dragCenterPx - tabWidthPx / 2f).coerceIn(0f, (barWidthPx - tabWidthPx).coerceAtLeast(0f))
+        isPagerDriven -> pagerContinuousPos * tabWidthPx
+        else -> tabWidthPx * targetIndex
     }
-    val trailingSpring = remember {
-        spring<Float>(
-            dampingRatio = 0.82f,
-            stiffness = 1100f
-        )
+    val rightTargetPx = when {
+        isDragging && tabWidthPx > 0f -> leftTargetPx + tabWidthPx
+        isPagerDriven -> leftTargetPx + tabWidthPx
+        else -> tabWidthPx * (targetIndex + 1)
     }
-    val dragTrackingSpring = remember {
-        spring<Float>(
-            dampingRatio = 0.88f,
-            stiffness = 3600f
-        )
+
+    val leadingSpring = remember(reducedMotion) {
+        if (reducedMotion) NosvedMotion.effectsOrReduced(true)
+        else spring<Float>(dampingRatio = 0.76f, stiffness = 1600f)
+    }
+    val trailingSpring = remember(reducedMotion) {
+        if (reducedMotion) NosvedMotion.effectsOrReduced(true)
+        else spring<Float>(dampingRatio = 0.82f, stiffness = 1100f)
+    }
+    val dragTrackingSpring = remember(reducedMotion) {
+        if (reducedMotion) NosvedMotion.effectsOrReduced(true)
+        else spring<Float>(dampingRatio = 0.88f, stiffness = 3600f)
     }
 
     val animatedLeftPx by animateFloatAsState(
@@ -263,38 +350,51 @@ fun CapsuleNavigationBar(
         label = "liquid_pill_right"
     )
 
+    val effectiveLeftPx = if (isPagerDriven) leftTargetPx else animatedLeftPx
+    val effectiveRightPx = if (isPagerDriven) rightTargetPx else animatedRightPx
+
     val dragFraction by animateFloatAsState(
-        targetValue = if (isDragging) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.70f, stiffness = 900f),
+        targetValue = if (isDragging && !reducedMotion) 1f else 0f,
+        animationSpec = NosvedMotion.spatialOrReduced(reducedMotion, NosvedMotion.spatialFast()),
         label = "liquid_pill_drag_lift"
     )
 
     val barBorderBrush = rememberLiquidGlassBorderBrush(
         isDark = isDark,
-        liquidGlassEnabled = liquidGlassEnabled
+        liquidGlassEnabled = effectiveLiquidGlass
     )
 
+    val collapseOffsetPx = with(density) { 116.dp.toPx() }
+    val collapseAnim = remember(reducedMotion) { if (reducedMotion) 0f else 1f }
+
     AnimatedVisibility(
-        visible = visible,
-        enter = slideInVertically(
-            animationSpec = spring(
-                dampingRatio = 0.75f,
-                stiffness = Spring.StiffnessLow
-            ),
-            initialOffsetY = { it * 2 }
-        ) + fadeIn(
-            animationSpec = spring(stiffness = Spring.StiffnessLow)
-        ),
-        exit = slideOutVertically(
-            animationSpec = spring(
-                dampingRatio = 0.75f,
-                stiffness = Spring.StiffnessLow
-            ),
-            targetOffsetY = { it * 2 }
-        ) + fadeOut(
-            animationSpec = spring(stiffness = Spring.StiffnessLow)
-        ),
-        modifier = modifier
+        visible = effectiveVisible,
+        enter = if (reducedMotion) {
+            fadeIn(animationSpec = NosvedMotion.effectsOrReduced(true))
+        } else {
+            slideInVertically(
+                animationSpec = NosvedMotion.spatialDefault(),
+                initialOffsetY = { it * 2 }
+            ) + fadeIn(
+                animationSpec = NosvedMotion.effectsDefault()
+            )
+        },
+        exit = if (reducedMotion) {
+            fadeOut(animationSpec = NosvedMotion.effectsOrReduced(true))
+        } else {
+            slideOutVertically(
+                animationSpec = NosvedMotion.spatialDefault(),
+                targetOffsetY = { it * 2 }
+            ) + fadeOut(
+                animationSpec = NosvedMotion.effectsFast()
+            )
+        },
+        modifier = modifier.graphicsLayer {
+            val collapse = if (autoHideOnScroll) (scrollBehavior?.collapseFraction ?: 0f) else 0f
+            translationY = collapse * collapseOffsetPx * collapseAnim
+            translationX = animatedOvershootPx
+            alpha = (1f - collapse * 0.25f).coerceIn(0f, 1f)
+        }
     ) {
         Box(
             modifier = Modifier
@@ -305,13 +405,13 @@ fun CapsuleNavigationBar(
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (effectiveLiquidGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, barBorderBrush),
-                tonalElevation = if (liquidGlassEnabled) 0.dp else 6.dp,
-                shadowElevation = if (liquidGlassEnabled) 12.dp else 10.dp,
+                border = BorderStroke(1.dp, if (effectiveLiquidGlass) barBorderBrush else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))),
+                tonalElevation = if (effectiveLiquidGlass) 0.dp else 6.dp,
+                shadowElevation = if (effectiveLiquidGlass) 12.dp else 10.dp,
                 modifier = Modifier
-                    .widthIn(max = 360.dp)
+                    .widthIn(max = 460.dp)
                     .fillMaxWidth()
                     .onGloballyPositioned { coords ->
                         pillOffsetInRoot = coords.positionInRoot()
@@ -324,7 +424,7 @@ fun CapsuleNavigationBar(
                         .clip(CircleShape)
                 ) {
                     LiquidGlassBarBackground(
-                        liquidGlassEnabled = liquidGlassEnabled,
+                        liquidGlassEnabled = effectiveLiquidGlass,
                         isDark = isDark,
                         backdropLayer = backdropLayer,
                         pillOffsetInRoot = pillOffsetInRoot,
@@ -416,12 +516,14 @@ fun CapsuleNavigationBar(
                                         val change = event.changes.firstOrNull { it.id == down.id }
                                         if (change == null) {
                                             isDragging = false
+                                            rawOvershootPx = 0f
                                             if (currentActiveIndex >= 0) targetIndex = currentActiveIndex
                                             break
                                         }
                                         if (!change.pressed) {
                                             change.consume()
                                             isDragging = false
+                                            rawOvershootPx = 0f
                                             val finalIndex = currentHoverIndex
                                             val now = System.currentTimeMillis()
                                             lastClickTime = now
@@ -437,10 +539,14 @@ fun CapsuleNavigationBar(
                                         }
 
                                         change.consume()
-                                        val clampedX = change.position.x.coerceIn(
-                                            tabWidthPx / 2f,
-                                            (barWidthPx - tabWidthPx / 2f).coerceAtLeast(tabWidthPx / 2f)
-                                        )
+                                        val minCenter = tabWidthPx / 2f
+                                        val maxCenter = (barWidthPx - tabWidthPx / 2f).coerceAtLeast(minCenter)
+                                        rawOvershootPx = when {
+                                            change.position.x < minCenter -> change.position.x - minCenter
+                                            change.position.x > maxCenter -> change.position.x - maxCenter
+                                            else -> 0f
+                                        }
+                                        val clampedX = change.position.x.coerceIn(minCenter, maxCenter)
                                         dragCenterPx = clampedX
                                         val nextIndex = (change.position.x / tabWidthPx).toInt()
                                             .coerceIn(0, items.lastIndex)
@@ -454,13 +560,14 @@ fun CapsuleNavigationBar(
                             }
                     ) {
                         LiquidIndicatorPill(
-                            leftPx = animatedLeftPx,
-                            rightPx = animatedRightPx,
+                            leftPx = effectiveLeftPx,
+                            rightPx = effectiveRightPx,
                             barHeightPx = barHeightPx,
                             tabWidthPx = tabWidthPx,
                             dragFraction = dragFraction,
+                            extraStretchFactor = pagerStretchFactor,
                             isDark = isDark,
-                            liquidGlassEnabled = liquidGlassEnabled
+                            liquidGlassEnabled = effectiveLiquidGlass
                         )
 
                         Row(
@@ -498,6 +605,7 @@ private fun LiquidIndicatorPill(
     barHeightPx: Int,
     tabWidthPx: Float,
     dragFraction: Float,
+    extraStretchFactor: Float = 0f,
     isDark: Boolean,
     liquidGlassEnabled: Boolean,
     modifier: Modifier = Modifier
@@ -512,8 +620,8 @@ private fun LiquidIndicatorPill(
 
     val stretchFactor = ((currentWidthPx - tabWidthPx) / tabWidthPx).coerceIn(0f, 1f)
     val liftScale = 1f + (0.07f * dragFraction)
-    val scaleY = (1f - (stretchFactor * 0.10f)) * liftScale
-    val scaleX = (1f + (stretchFactor * 0.03f)) * liftScale
+    val scaleY = (1f - (stretchFactor * 0.08f) - (extraStretchFactor * 0.04f)) * liftScale
+    val scaleX = (1f + (stretchFactor * 0.03f) + (extraStretchFactor * 0.12f)) * liftScale
 
     val capsuleShader = remember(liquidGlassEnabled) {
         if (liquidGlassEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -563,10 +671,10 @@ private fun LiquidIndicatorPill(
 
     Box(
         modifier = modifier
-            .offset { IntOffset(x = leftPx.roundToInt(), y = 0) }
             .width(widthDp)
             .height(heightDp)
             .graphicsLayer {
+                translationX = leftPx
                 this.scaleY = scaleY
                 this.scaleX = scaleX
             }
@@ -600,11 +708,25 @@ private fun CapsuleNavItem(
     liquidGlassEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val reducedMotion = LocalMotionConfig.current.reducedMotion || LocalReducedMotion.current
     val selectionFraction by animateFloatAsState(
         targetValue = if (isSelected) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.80f, stiffness = 1400f),
+        animationSpec = NosvedMotion.spatialOrReduced(reducedMotion, NosvedMotion.spatialFast()),
         label = "nav_item_selection"
     )
+
+    val iconPop = remember { Animatable(1f) }
+    var wasSelected by remember { mutableStateOf(isSelected) }
+    LaunchedEffect(isSelected, reducedMotion) {
+        if (isSelected && !wasSelected && !reducedMotion) {
+            iconPop.snapTo(0.92f)
+            iconPop.animateTo(1.12f, NosvedMotion.spatialFast())
+            iconPop.animateTo(1f, NosvedMotion.spatialDefault())
+        } else if (!isSelected) {
+            iconPop.snapTo(1f)
+        }
+        wasSelected = isSelected
+    }
 
     val iconColor by animateColorAsState(
         targetValue = if (isSelected) {
@@ -616,7 +738,7 @@ private fun CapsuleNavItem(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = spring(dampingRatio = 0.80f, stiffness = 1400f),
+        animationSpec = NosvedMotion.effectsOrReduced(reducedMotion, NosvedMotion.effectsFast()),
         label = "nav_icon_color"
     )
 
@@ -626,15 +748,19 @@ private fun CapsuleNavItem(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = spring(dampingRatio = 0.80f, stiffness = 1400f),
+        animationSpec = NosvedMotion.effectsOrReduced(reducedMotion, NosvedMotion.effectsFast()),
         label = "nav_text_color"
     )
 
-    val scale = 1f + (0.04f * selectionFraction) + (if (isScrubbing) 0.04f else 0f)
+    val scale = iconPop.value + (if (isScrubbing && !reducedMotion) 0.04f else 0f)
 
     Box(
         modifier = modifier
-            .scale(scale)
+            .heightIn(min = 48.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .padding(horizontal = 2.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
