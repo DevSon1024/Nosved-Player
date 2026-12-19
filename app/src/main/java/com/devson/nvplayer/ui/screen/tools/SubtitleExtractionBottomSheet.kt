@@ -688,7 +688,7 @@ private fun shareExtractedSubtitles(context: Context, files: List<File>) {
         val uris = files.map { file ->
             FileProvider.getUriForFile(
                 context,
-                "${context.packageName}.provider",
+                "${context.packageName}.fileprovider",
                 file
             )
         }

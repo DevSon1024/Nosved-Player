@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import android.net.Uri
 import com.devson.nvplayer.data.repository.PlaybackSettingsRepository
 import com.devson.nvplayer.data.repository.ViewSettingsRepository
+import com.devson.nvplayer.util.IntentUriSanitizer
 import com.devson.nvplayer.util.PerfTracer
 import com.devson.nvplayer.util.StreamUrlValidator
 
@@ -113,6 +114,10 @@ class MainActivity : FragmentActivity() {
                 }
                 uri = streamUri ?: intent.data ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
             }
+        }
+
+        if (uri != null && !IntentUriSanitizer.isSafeIncomingUri(this, uri)) {
+            uri = null
         }
 
         if (uri != null) {

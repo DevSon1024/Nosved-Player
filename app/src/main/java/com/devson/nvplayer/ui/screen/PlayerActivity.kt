@@ -523,6 +523,10 @@ open class PlayerActivity : FragmentActivity() {
             }
         }
 
+        if (uri != null && !com.devson.nvplayer.util.IntentUriSanitizer.isSafeIncomingUri(this, uri)) {
+            uri = null
+        }
+
         if (uri != null) {
             intent.putExtra("DEEP_LINK_CONSUMED", true)
         }
