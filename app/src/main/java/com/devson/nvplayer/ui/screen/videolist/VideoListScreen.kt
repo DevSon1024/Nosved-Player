@@ -716,9 +716,12 @@ fun VideoListScreen(
                 )
 
                 if (useVideoBar) {
-                    // Video/file selection bar: show move, copy, delete, rename, share, tag
+                    // Video/file selection bar: show move, copy, delete, rename, share, playlist, tag, more
                     VideoSelectionBottomBar(
                         selectedVideos = selectedVideos,
+                        liquidGlassEnabled = liquidGlassEnabled,
+                        backdropLayer = if (liquidGlassEnabled) selectionBackdropLayer else null,
+                        containerOffsetInRoot = selectionContainerOffsetInRoot,
                         onMove = {
                             if (selectedUris.isNotEmpty()) {
                                 storageExplorerUris = selectedUris

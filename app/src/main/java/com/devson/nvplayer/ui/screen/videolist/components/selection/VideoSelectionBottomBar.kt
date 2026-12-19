@@ -20,9 +20,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -46,8 +48,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +67,10 @@ import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import com.devson.nvplayer.domain.model.Video
+import com.devson.nvplayer.ui.common.components.LiquidGlassBarBackground
+import com.devson.nvplayer.ui.common.components.rememberLiquidGlassBorderBrush
+import com.devson.nvplayer.ui.theme.LocalMotionConfig
+import com.devson.nvplayer.ui.theme.NosvedMotion
 import com.devson.nvplayer.util.TagStatusDialog
 
 @Composable
@@ -70,7 +84,10 @@ fun VideoSelectionBottomBar(
     onMarkStatus: (String) -> Unit,
     onAddToVault: (() -> Unit)? = null,
     onExtractSubtitles: (() -> Unit)? = null,
-    onAddToPlaylist: (() -> Unit)? = null
+    onAddToPlaylist: (() -> Unit)? = null,
+    liquidGlassEnabled: Boolean = true,
+    backdropLayer: GraphicsLayer? = null,
+    containerOffsetInRoot: Offset = Offset.Zero
 ) {
     VideoSelectionBottomBar(
         selectedVideos = selectedVideos,
@@ -83,6 +100,9 @@ fun VideoSelectionBottomBar(
         onAddToVault = onAddToVault,
         onExtractSubtitles = onExtractSubtitles,
         onAddToPlaylist = onAddToPlaylist,
+        liquidGlassEnabled = liquidGlassEnabled,
+        backdropLayer = backdropLayer,
+        containerOffsetInRoot = containerOffsetInRoot,
         showTagAndShare = true
     )
 }
@@ -99,10 +119,22 @@ fun VideoSelectionBottomBar(
     onAddToVault: (() -> Unit)? = null,
     onExtractSubtitles: (() -> Unit)? = null,
     onAddToPlaylist: (() -> Unit)? = null,
+    liquidGlassEnabled: Boolean = true,
+    backdropLayer: GraphicsLayer? = null,
+    containerOffsetInRoot: Offset = Offset.Zero,
     showTagAndShare: Boolean
 ) {
     var showTagDialog by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
+    val motionConfig = LocalMotionConfig.current
+    val effectiveLiquidGlass = liquidGlassEnabled && motionConfig.enableBlurEffects
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    var pillOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
+    var pillSizePx by remember { mutableStateOf(IntSize.Zero) }
+    val barBorderBrush = rememberLiquidGlassBorderBrush(
+        isDark = isDark,
+        liquidGlassEnabled = effectiveLiquidGlass
+    )
 
     if (showTagDialog) {
         TagStatusDialog(
@@ -117,151 +149,172 @@ fun VideoSelectionBottomBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
+            .navigationBarsPadding()
+            .padding(bottom = 12.dp, start = 16.dp, end = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+            color = if (effectiveLiquidGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
             contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(
                 1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                if (effectiveLiquidGlass) barBorderBrush else SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
             ),
-            tonalElevation = 6.dp,
-            shadowElevation = 10.dp,
-            modifier = Modifier.wrapContentWidth()
+            tonalElevation = if (effectiveLiquidGlass) 0.dp else 6.dp,
+            shadowElevation = if (effectiveLiquidGlass) 12.dp else 10.dp,
+            modifier = Modifier
+                .widthIn(max = 360.dp)
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    pillOffsetInRoot = coords.positionInRoot()
+                    pillSizePx = coords.size
+                }
         ) {
-            Row(
+            Box(
                 modifier = Modifier
-                    .animateContentSize(
-                        animationSpec = spring(
-                            dampingRatio = 0.55f,
-                            stiffness = Spring.StiffnessLow
-                        )
-                    )
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxWidth()
+                    .clip(CircleShape)
             ) {
-                // 1. Move
-                ActionColumn(
-                    icon = Icons.AutoMirrored.Filled.DriveFileMove,
-                    label = "Move",
-                    onClick = onMove
+                LiquidGlassBarBackground(
+                    liquidGlassEnabled = effectiveLiquidGlass,
+                    isDark = isDark,
+                    backdropLayer = backdropLayer,
+                    pillOffsetInRoot = pillOffsetInRoot,
+                    containerOffsetInRoot = containerOffsetInRoot,
+                    pillSizePx = pillSizePx
                 )
-                // 2. Share
-                if (showTagAndShare) {
-                    ActionColumn(
-                        icon = Icons.Filled.Share,
-                        label = "Share",
-                        onClick = onShare
-                    )
-                }
-                // 3. Delete
-                ActionColumn(
-                    icon = Icons.Filled.Delete,
-                    label = "Delete",
-                    onClick = onDelete
-                )
-                // 4. Rename with rubber animation
-                AnimatedVisibility(
-                    visible = selectedVideos.size == 1,
-                    enter = expandHorizontally(
-                        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
-                        expandFrom = Alignment.CenterHorizontally
-                    ) + fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) + scaleIn(
-                        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
-                        initialScale = 0.7f
-                    ),
-                    exit = shrinkHorizontally(
-                        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
-                        shrinkTowards = Alignment.CenterHorizontally
-                    ) + fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + scaleOut(
-                        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
-                        targetScale = 0.7f
-                    )
-                ) {
-                    ActionColumn(
-                        icon = Icons.Filled.DriveFileRenameOutline,
-                        label = "Rename",
-                        onClick = onRename
-                    )
-                }
-                // 5. Playlist
-                if (onAddToPlaylist != null) {
-                    ActionColumn(
-                        icon = Icons.AutoMirrored.Filled.PlaylistAdd,
-                        label = "Playlist",
-                        onClick = onAddToPlaylist
-                    )
-                }
-                // 6. Tagging
-                if (showTagAndShare) {
-                    ActionColumn(
-                        icon = Icons.AutoMirrored.Filled.Label,
-                        label = "Tag",
-                        onClick = { showTagDialog = true }
-                    )
-                }
-                // 6. More (Copy & Add to Vault)
-                Box {
-                    ActionColumn(
-                        icon = Icons.Default.MoreVert,
-                        label = "More",
-                        onClick = { showMoreMenu = true }
-                    )
-                    DropdownMenu(
-                        expanded = showMoreMenu,
-                        onDismissRequest = { showMoreMenu = false },
-                        shape = RoundedCornerShape(16.dp),
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f)
-                    ) {
-                        if (selectedVideos.size == 1 && onExtractSubtitles != null) {
-                            DropdownMenuItem(
-                                text = { Text("Subtitle Extraction", color = MaterialTheme.colorScheme.onSurface) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Filled.Subtitles,
-                                        contentDescription = "Subtitle Extraction",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                },
-                                onClick = {
-                                    showMoreMenu = false
-                                    onExtractSubtitles()
-                                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(
+                            animationSpec = NosvedMotion.spatialOrReduced(
+                                motionConfig.reducedMotion,
+                                NosvedMotion.spatialDefault()
                             )
-                        }
-                        DropdownMenuItem(
-                            text = { Text("Copy", color = MaterialTheme.colorScheme.onSurface) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Filled.ContentCopy,
-                                    contentDescription = "Copy",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                onCopy()
-                            }
                         )
-                        if (onAddToVault != null) {
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // 1. Move
+                    ActionColumn(
+                        icon = Icons.AutoMirrored.Filled.DriveFileMove,
+                        label = "Move",
+                        onClick = onMove,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // 2. Share
+                    if (showTagAndShare) {
+                        ActionColumn(
+                            icon = Icons.Filled.Share,
+                            label = "Share",
+                            onClick = onShare,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    // 3. Delete
+                    ActionColumn(
+                        icon = Icons.Filled.Delete,
+                        label = "Delete",
+                        onClick = onDelete,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // 4. Rename with spring transition
+                    if (selectedVideos.size == 1) {
+                        ActionColumn(
+                            icon = Icons.Filled.DriveFileRenameOutline,
+                            label = "Rename",
+                            onClick = onRename,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    // 5. Playlist
+                    if (onAddToPlaylist != null) {
+                        ActionColumn(
+                            icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+                            label = "Playlist",
+                            onClick = onAddToPlaylist,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    // 6. More (Tag, Copy, Subtitle Extraction & Add to Vault)
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        ActionColumn(
+                            icon = Icons.Default.MoreVert,
+                            label = "More",
+                            onClick = { showMoreMenu = true },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        DropdownMenu(
+                            expanded = showMoreMenu,
+                            onDismissRequest = { showMoreMenu = false },
+                            shape = RoundedCornerShape(16.dp),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f)
+                        ) {
+                            if (showTagAndShare) {
+                                DropdownMenuItem(
+                                    text = { Text("Tag", color = MaterialTheme.colorScheme.onSurface) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.Label,
+                                            contentDescription = "Tag",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        showTagDialog = true
+                                    }
+                                )
+                            }
+                            if (selectedVideos.size == 1 && onExtractSubtitles != null) {
+                                DropdownMenuItem(
+                                    text = { Text("Subtitle Extraction", color = MaterialTheme.colorScheme.onSurface) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.Subtitles,
+                                            contentDescription = "Subtitle Extraction",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        onExtractSubtitles()
+                                    }
+                                )
+                            }
                             DropdownMenuItem(
-                                text = { Text(if (selectedVideos.size > 1) "Add all to Vault (${selectedVideos.size})" else "Add to Vault", color = MaterialTheme.colorScheme.onSurface) },
+                                text = { Text("Copy", color = MaterialTheme.colorScheme.onSurface) },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Filled.Lock,
-                                        contentDescription = "Add to Vault",
+                                        imageVector = Icons.Filled.ContentCopy,
+                                        contentDescription = "Copy",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 },
                                 onClick = {
                                     showMoreMenu = false
-                                    onAddToVault()
+                                    onCopy()
                                 }
                             )
+                            if (onAddToVault != null) {
+                                DropdownMenuItem(
+                                    text = { Text(if (selectedVideos.size > 1) "Add all to Vault (${selectedVideos.size})" else "Add to Vault", color = MaterialTheme.colorScheme.onSurface) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.Lock,
+                                            contentDescription = "Add to Vault",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        onAddToVault()
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -293,27 +346,31 @@ private fun ActionColumn(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier = modifier
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(bounded = true)
             ) { onClick() }
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .padding(horizontal = 2.dp, vertical = 4.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(19.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

@@ -411,7 +411,7 @@ fun CapsuleNavigationBar(
                 tonalElevation = if (effectiveLiquidGlass) 0.dp else 6.dp,
                 shadowElevation = if (effectiveLiquidGlass) 12.dp else 10.dp,
                 modifier = Modifier
-                    .widthIn(max = 460.dp)
+                    .widthIn(max = 360.dp)
                     .fillMaxWidth()
                     .onGloballyPositioned { coords ->
                         pillOffsetInRoot = coords.positionInRoot()
