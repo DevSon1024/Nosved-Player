@@ -1,6 +1,5 @@
 package com.devson.nvplayer.ui.screen.playlists
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +22,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.filled.Favorite
@@ -36,8 +34,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,14 +42,11 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -75,9 +69,12 @@ import com.devson.nvplayer.domain.model.Playlist
 import com.devson.nvplayer.domain.model.PlaylistType
 import com.devson.nvplayer.domain.model.Video
 import com.devson.nvplayer.ui.common.components.CustomEmptyStateView
+import com.devson.nvplayer.ui.common.components.ExpressiveScaffold
+import com.devson.nvplayer.ui.common.components.ExpressiveSectionHeader
 import com.devson.nvplayer.ui.screen.PlayerActivity
 import com.devson.nvplayer.ui.screen.videolist.components.video.VideoThumbnail
 import com.devson.nvplayer.ui.theme.appSurfaces
+import com.devson.nvplayer.ui.theme.expressivePressScale
 import com.devson.nvplayer.viewmodel.PlaylistViewModel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -164,6 +161,8 @@ fun PlaylistsScreen(
     deleteTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
+            containerColor = MaterialTheme.appSurfaces.cardContainer,
+            shape = RoundedCornerShape(28.dp),
             title = { Text("Delete \"${target.name}\"?") },
             text = {
                 Text("This removes the playlist only. Your video files on device storage will not be deleted.")
@@ -189,46 +188,25 @@ fun PlaylistsScreen(
         )
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Playlists",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.appSurfaces.pageBackground,
-                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar
-                )
-            )
-        },
+    ExpressiveScaffold(
+        title = "Playlists",
+        onBack = onBack,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showCreateDialog = true },
+                shape = CircleShape,
                 icon = {
                     Icon(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = null
                     )
                 },
-                text = { Text("New Playlist") },
+                text = { Text("New Playlist", fontWeight = FontWeight.SemiBold) },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        containerColor = MaterialTheme.appSurfaces.pageBackground,
         modifier = modifier
     ) { innerPadding ->
         LazyVerticalGrid(
@@ -240,7 +218,7 @@ fun PlaylistsScreen(
                 start = 16.dp,
                 end = 16.dp,
                 top = 8.dp,
-                bottom = 96.dp
+                bottom = 112.dp
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -248,6 +226,7 @@ fun PlaylistsScreen(
             // Top Pinned Expressive Hero Row
             item(
                 key = "system_hero_row",
+                contentType = "system_hero_row",
                 span = { GridItemSpan(maxLineSpan) }
             ) {
                 Row(
@@ -261,7 +240,7 @@ fun PlaylistsScreen(
                         icon = Icons.Filled.Favorite,
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        showQuickPlay = false,
+                        showQuickPlay = (favoritesPlaylist?.videoCount ?: 0) > 0,
                         modifier = Modifier.weight(1f),
                         onClick = {
                             favoritesPlaylist?.let { onPlaylistClick(it.id) }
@@ -293,6 +272,7 @@ fun PlaylistsScreen(
             // Section Header
             item(
                 key = "custom_header",
+                contentType = "section_header",
                 span = { GridItemSpan(maxLineSpan) }
             ) {
                 Row(
@@ -302,11 +282,30 @@ fun PlaylistsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = "Your Playlists",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ExpressiveSectionHeader(
+                            title = "Your Playlists",
+                            modifier = Modifier.padding(horizontal = 0.dp)
+                        )
+                        if (customPlaylists.isNotEmpty()) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.appSurfaces.cardContainer
+                            ) {
+                                Text(
+                                    text = "${customPlaylists.size}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+
                     FilledTonalButton(
                         onClick = { showCreateDialog = true },
                         shape = CircleShape,
@@ -319,8 +318,9 @@ fun PlaylistsScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "New Playlist",
-                            style = MaterialTheme.typography.labelLarge
+                            text = "New",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -329,29 +329,38 @@ fun PlaylistsScreen(
             if (customPlaylists.isEmpty()) {
                 item(
                     key = "custom_empty",
+                    contentType = "empty_state",
                     span = { GridItemSpan(maxLineSpan) }
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(280.dp)
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.appSurfaces.cardContainer,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        CustomEmptyStateView(
-                            heading = "No custom playlists yet",
-                            subtext = "Group your favorite movies, clips, or series into custom playlists.",
-                            ctaLabel = "Create Playlist",
-                            icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
-                            onCtaClick = { showCreateDialog = true }
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(260.dp)
+                        ) {
+                            CustomEmptyStateView(
+                                heading = "No custom playlists yet",
+                                subtext = "Group your favorite movies, clips, or series into custom playlists.",
+                                ctaLabel = "Create Playlist",
+                                icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                                onCtaClick = { showCreateDialog = true }
+                            )
+                        }
                     }
                 }
             } else {
                 items(
                     items = customPlaylists,
-                    key = { it.id }
+                    key = { it.id },
+                    contentType = { "custom_playlist" }
                 ) { playlist ->
                     CustomPlaylistCard(
                         playlist = playlist,
+                        modifier = Modifier.animateItem(),
                         onClick = { onPlaylistClick(playlist.id) },
                         onPlayAll = { launchPlaylistPlayback(playlist, shuffle = false) },
                         onShuffle = { launchPlaylistPlayback(playlist, shuffle = true) },
@@ -377,21 +386,23 @@ private fun SystemPlaylistHeroCard(
     onClick: () -> Unit,
     onQuickPlay: () -> Unit
 ) {
-    Card(
+    val shape = RoundedCornerShape(24.dp)
+    Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
+            .expressivePressScale(pressedScale = 0.97f)
+            .clip(shape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor
-        )
+        shape = shape,
+        color = containerColor,
+        contentColor = contentColor,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -401,7 +412,7 @@ private fun SystemPlaylistHeroCard(
                 Surface(
                     shape = CircleShape,
                     color = contentColor.copy(alpha = 0.14f),
-                    modifier = Modifier.size(42.dp)
+                    modifier = Modifier.size(44.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -416,9 +427,9 @@ private fun SystemPlaylistHeroCard(
                 if (showQuickPlay) {
                     Surface(
                         shape = CircleShape,
-                        color = contentColor.copy(alpha = 0.18f),
+                        color = contentColor.copy(alpha = 0.16f),
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(36.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onQuickPlay)
                     ) {
@@ -434,7 +445,7 @@ private fun SystemPlaylistHeroCard(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
@@ -445,7 +456,7 @@ private fun SystemPlaylistHeroCard(
                 Text(
                     text = formatPlaylistSummary(videoCount, totalDurationMs),
                     style = MaterialTheme.typography.labelMedium,
-                    color = contentColor.copy(alpha = 0.78f),
+                    color = contentColor.copy(alpha = 0.8f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -457,6 +468,7 @@ private fun SystemPlaylistHeroCard(
 @Composable
 private fun CustomPlaylistCard(
     playlist: Playlist,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onPlayAll: () -> Unit,
     onShuffle: () -> Unit,
@@ -464,16 +476,18 @@ private fun CustomPlaylistCard(
     onDelete: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(24.dp)
 
-    Card(
-        modifier = Modifier
+    Surface(
+        modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .expressivePressScale(pressedScale = 0.97f)
+            .clip(shape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.appSurfaces.cardContainer
-        )
+        shape = shape,
+        color = MaterialTheme.appSurfaces.cardContainer,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -488,6 +502,17 @@ private fun CustomPlaylistCard(
                         uri = cover,
                         modifier = Modifier.fillMaxSize(),
                         showPlayIcon = false
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))
+                                )
+                            )
                     )
                 } else {
                     Box(
@@ -504,7 +529,7 @@ private fun CustomPlaylistCard(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.65f),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -515,7 +540,7 @@ private fun CustomPlaylistCard(
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                     )
                 }
             }
@@ -523,14 +548,17 @@ private fun CustomPlaylistCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                    .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(
                         text = playlist.name,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -546,7 +574,7 @@ private fun CustomPlaylistCard(
                 Box {
                     IconButton(
                         onClick = { menuExpanded = true },
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.MoreVert,
@@ -557,7 +585,8 @@ private fun CustomPlaylistCard(
 
                     DropdownMenu(
                         expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
+                        onDismissRequest = { menuExpanded = false },
+                        containerColor = MaterialTheme.appSurfaces.cardContainer
                     ) {
                         DropdownMenuItem(
                             text = { Text("Play All") },

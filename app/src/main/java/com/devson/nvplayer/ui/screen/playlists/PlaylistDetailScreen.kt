@@ -1,8 +1,15 @@
 package com.devson.nvplayer.ui.screen.playlists
 
+import android.app.Activity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,18 +19,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.BrokenImage
@@ -31,16 +43,15 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -48,10 +59,10 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,11 +72,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import coil3.size.Precision
+import com.devson.nvplayer.domain.model.PlaylistType
 import com.devson.nvplayer.domain.model.PlaylistVideoItem
 import com.devson.nvplayer.domain.model.Video
 import com.devson.nvplayer.player.PlaybackLaunchStore
@@ -74,11 +98,11 @@ import com.devson.nvplayer.ui.screen.PlayerActivity
 import com.devson.nvplayer.ui.screen.videolist.components.common.PlayingIndicator
 import com.devson.nvplayer.ui.screen.videolist.components.video.VideoThumbnail
 import com.devson.nvplayer.ui.theme.appSurfaces
+import com.devson.nvplayer.ui.theme.expressivePressScale
 import com.devson.nvplayer.viewmodel.PlaylistViewModel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistDetailScreen(
     playlistId: Long,
@@ -90,6 +114,7 @@ fun PlaylistDetailScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
 
     val playlists by playlistViewModel.playlistsState.collectAsStateWithLifecycle()
     val playlist = remember(playlists, playlistId) {
@@ -114,6 +139,63 @@ fun PlaylistDetailScreen(
 
     val playableCount = remember(items) { items.count { !it.isMissing && it.resolvedVideo != null } }
     val missingCount = remember(items) { items.count { it.isMissing } }
+    val totalDurationMs = playlist?.totalDurationMs ?: remember(items) { items.sumOf { it.durationMs } }
+    val coverUri = playlist?.coverUri ?: remember(items) { items.firstOrNull { !it.isMissing }?.videoUri }
+    val hasHeroBackdrop = items.isNotEmpty() && !coverUri.isNullOrBlank()
+
+    val isScrolledPastBackdrop by remember(hasHeroBackdrop) {
+        derivedStateOf {
+            if (!hasHeroBackdrop) true else listState.firstVisibleItemIndex >= 1
+        }
+    }
+
+    val showTopBarTitle by remember(hasHeroBackdrop) {
+        derivedStateOf {
+            if (!hasHeroBackdrop) {
+                true
+            } else {
+                listState.firstVisibleItemIndex > 1 ||
+                    (listState.firstVisibleItemIndex == 1 && listState.firstVisibleItemScrollOffset > 80)
+            }
+        }
+    }
+
+    val topBarColor by animateColorAsState(
+        targetValue = if (isScrolledPastBackdrop) {
+            MaterialTheme.appSurfaces.scrolledTopBar
+        } else {
+            Color.Transparent
+        },
+        animationSpec = tween(durationMillis = 200),
+        label = "playlistTopBarColor"
+    )
+
+    val view = LocalView.current
+    val isDarkTheme = isSystemInDarkTheme()
+    DisposableEffect(view, isScrolledPastBackdrop, isDarkTheme) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowInsetsControllerCompat(it, view) }
+        val originalLightStatusBars = controller?.isAppearanceLightStatusBars ?: !isDarkTheme
+
+        controller?.isAppearanceLightStatusBars = if (isScrolledPastBackdrop) !isDarkTheme else false
+
+        onDispose {
+            controller?.isAppearanceLightStatusBars = originalLightStatusBars
+        }
+    }
+
+    val heroImageRequest = remember(coverUri) {
+        coverUri?.let { uri ->
+            ImageRequest.Builder(context)
+                .data(uri)
+                .size(1280, 720)
+                .precision(Precision.EXACT)
+                .memoryCachePolicy(CachePolicy.ENABLED)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .crossfade(false)
+                .build()
+        }
+    }
 
     fun playFromIndex(index: Int, shuffle: Boolean) {
         val (queue, startIndex) = playlistViewModel.buildPlayableQueue(
@@ -158,40 +240,17 @@ fun PlaylistDetailScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = playlist?.name ?: "Playlist",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.appSurfaces.pageBackground,
-                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar
-                )
-            )
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        containerColor = MaterialTheme.appSurfaces.pageBackground,
+    Box(
         modifier = modifier
-    ) { innerPadding ->
+            .fillMaxSize()
+            .background(MaterialTheme.appSurfaces.pageBackground)
+    ) {
         if (items.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
+                    .statusBarsPadding()
+                    .padding(top = 56.dp)
             ) {
                 CustomEmptyStateView(
                     heading = "Playlist is empty",
@@ -201,37 +260,237 @@ fun PlaylistDetailScreen(
             }
         } else {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 8.dp,
-                    bottom = 48.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 140.dp)
             ) {
-                // Hero Header
-                item(key = "hero_header") {
-                    PlaylistDetailHeroHeader(
-                        title = playlist?.name ?: "Playlist",
-                        coverUri = playlist?.coverUri ?: items.firstOrNull { !it.isMissing }?.videoUri,
-                        videoCount = items.size,
-                        totalDurationMs = playlist?.totalDurationMs ?: items.sumOf { it.durationMs },
-                        canPlay = playableCount > 0,
-                        onPlayAll = { playFromIndex(0, shuffle = false) },
-                        onShuffle = { playFromIndex(0, shuffle = true) }
-                    )
+                // 1. Collapsing Backdrop Header with Parallax / Fade (matching SeriesDetailScreen)
+                item(key = "header_backdrop", contentType = "hero_backdrop") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(290.dp)
+                            .graphicsLayer {
+                                val fade = if (listState.firstVisibleItemIndex == 0) {
+                                    (1f - (listState.firstVisibleItemScrollOffset / 600f)).coerceIn(0.2f, 1f)
+                                } else 0f
+                                alpha = fade
+                                translationY = -listState.firstVisibleItemScrollOffset * 0.3f
+                            }
+                    ) {
+                        if (heroImageRequest != null) {
+                            AsyncImage(
+                                model = heroImageRequest,
+                                contentDescription = playlist?.name ?: "Playlist cover",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.linearGradient(
+                                            colors = listOf(
+                                                MaterialTheme.colorScheme.primaryContainer,
+                                                MaterialTheme.colorScheme.secondaryContainer
+                                            )
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = when (playlist?.type) {
+                                        PlaylistType.FAVORITES -> Icons.Filled.Favorite
+                                        PlaylistType.WATCH_LATER -> Icons.Filled.WatchLater
+                                        else -> Icons.AutoMirrored.Rounded.PlaylistPlay
+                                    },
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(72.dp)
+                                )
+                            }
+                        }
+
+                        // Cinematic Gradient blending smoothly into pageBackground
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            Color.Black.copy(alpha = 0.42f),
+                                            Color.Transparent,
+                                            MaterialTheme.appSurfaces.pageBackground
+                                        )
+                                    )
+                                )
+                        )
+
+                        // Quick Play FAB on Hero Backdrop
+                        if (playableCount > 0) {
+                            FilledIconButton(
+                                onClick = { playFromIndex(0, shuffle = false) },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(end = 20.dp, bottom = 12.dp)
+                                    .size(56.dp),
+                                shape = CircleShape,
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = "Play All",
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
+                        }
+                    }
                 }
 
-                // Missing items warning banner
+                // 2. Metadata & Action Pills Section
+                item(key = "playlist_metadata", contentType = "playlist_metadata") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = playlist?.name ?: "Playlist",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 26.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Badges Row
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val typeLabel = when (playlist?.type) {
+                                PlaylistType.FAVORITES -> "Favorites"
+                                PlaylistType.WATCH_LATER -> "Watch Later"
+                                else -> "Playlist"
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = typeLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+
+                            Surface(
+                                color = MaterialTheme.appSurfaces.cardContainer,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = if (items.size == 1) "1 video" else "${items.size} videos",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+
+                            if (totalDurationMs > 0L) {
+                                Surface(
+                                    color = MaterialTheme.appSurfaces.cardContainer,
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = formatTotalDuration(totalDurationMs),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (!playlist?.description.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = playlist?.description.orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                lineHeight = 20.sp
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Expressive Action Pills
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = { playFromIndex(0, shuffle = false) },
+                                enabled = playableCount > 0,
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(46.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Play All", fontWeight = FontWeight.SemiBold)
+                            }
+
+                            FilledTonalButton(
+                                onClick = { playFromIndex(0, shuffle = true) },
+                                enabled = playableCount > 0,
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(46.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Shuffle,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Shuffle", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                            thickness = 1.dp
+                        )
+                    }
+                }
+
+                // 3. Missing items warning banner
                 if (missingCount > 0) {
-                    item(key = "missing_banner") {
+                    item(key = "missing_banner", contentType = "missing_banner") {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -266,150 +525,148 @@ fun PlaylistDetailScreen(
                     }
                 }
 
-                // Playlist Items
-                itemsIndexed(
-                    items = items,
-                    key = { _, item -> item.videoUri }
-                ) { index, item ->
-                    val isPlaying = lastPlayedToken?.uri == item.videoUri
-                    PlaylistVideoRow(
-                        item = item,
-                        isPlaying = isPlaying,
-                        canMoveUp = index > 0,
-                        canMoveDown = index < items.lastIndex,
-                        modifier = Modifier.animateItem(),
-                        onClick = {
-                            if (!item.isMissing && item.resolvedVideo != null) {
-                                playFromIndex(index, shuffle = false)
-                            }
-                        },
-                        onMoveUp = {
-                            if (index > 0) {
-                                val reordered = items.map { it.videoUri }.toMutableList()
-                                val swapped = reordered.removeAt(index)
-                                reordered.add(index - 1, swapped)
-                                playlistViewModel.reorderPlaylist(playlistId, reordered)
-                            }
-                        },
-                        onMoveDown = {
-                            if (index < items.lastIndex) {
-                                val reordered = items.map { it.videoUri }.toMutableList()
-                                val swapped = reordered.removeAt(index)
-                                reordered.add(index + 1, swapped)
-                                playlistViewModel.reorderPlaylist(playlistId, reordered)
-                            }
-                        },
-                        onRemove = { removeWithUndo(item) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlaylistDetailHeroHeader(
-    title: String,
-    coverUri: String?,
-    videoCount: Int,
-    totalDurationMs: Long,
-    canPlay: Boolean,
-    onPlayAll: () -> Unit,
-    onShuffle: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.appSurfaces.cardContainer,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 112.dp, height = 74.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.appSurfaces.nestedContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (!coverUri.isNullOrBlank()) {
-                        VideoThumbnail(
-                            uri = coverUri,
-                            modifier = Modifier.fillMaxSize(),
-                            showPlayIcon = false
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(36.dp)
+                // 4. Videos Header
+                item(key = "videos_header", contentType = "videos_header") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Videos (${items.size})",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = formatPlaylistSummary(videoCount, totalDurationMs),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = onPlayAll,
-                    enabled = canPlay,
-                    shape = CircleShape,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Play All", fontWeight = FontWeight.SemiBold)
-                }
-
-                FilledTonalButton(
-                    onClick = onShuffle,
-                    enabled = canPlay,
-                    shape = CircleShape,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Shuffle,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Shuffle", fontWeight = FontWeight.SemiBold)
+                // 5. Playlist Items
+                itemsIndexed(
+                    items = items,
+                    key = { _, item -> item.videoUri },
+                    contentType = { _, _ -> "playlist_video_item" }
+                ) { index, item ->
+                    val isPlaying = lastPlayedToken?.uri == item.videoUri
+                    Box(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    ) {
+                        PlaylistVideoRow(
+                            item = item,
+                            isPlaying = isPlaying,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < items.lastIndex,
+                            modifier = Modifier.animateItem(),
+                            onClick = {
+                                if (!item.isMissing && item.resolvedVideo != null) {
+                                    playFromIndex(index, shuffle = false)
+                                }
+                            },
+                            onMoveUp = {
+                                if (index > 0) {
+                                    val reordered = items.map { it.videoUri }.toMutableList()
+                                    val swapped = reordered.removeAt(index)
+                                    reordered.add(index - 1, swapped)
+                                    playlistViewModel.reorderPlaylist(playlistId, reordered)
+                                }
+                            },
+                            onMoveDown = {
+                                if (index < items.lastIndex) {
+                                    val reordered = items.map { it.videoUri }.toMutableList()
+                                    val swapped = reordered.removeAt(index)
+                                    reordered.add(index + 1, swapped)
+                                    playlistViewModel.reorderPlaylist(playlistId, reordered)
+                                }
+                            },
+                            onRemove = { removeWithUndo(item) }
+                        )
+                    }
                 }
             }
         }
+
+        // Top App Bar with back button covering status bar (matching SeriesDetailScreen)
+        Surface(
+            color = topBarColor,
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (!isScrolledPastBackdrop) {
+                            Modifier.background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Black.copy(alpha = 0.5f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                        } else Modifier
+                    )
+                    .statusBarsPadding()
+                    .height(56.dp)
+                    .padding(horizontal = 8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilledIconButton(
+                        onClick = onBack,
+                        modifier = Modifier.size(40.dp),
+                        shape = CircleShape,
+                        colors = if (isScrolledPastBackdrop) {
+                            IconButtonDefaults.filledIconButtonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        } else {
+                            IconButtonDefaults.filledIconButtonColors(
+                                containerColor = Color.Black.copy(alpha = 0.45f),
+                                contentColor = Color.White
+                            )
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = showTopBarTitle,
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
+                        Text(
+                            text = playlist?.name ?: "Playlist",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 12.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 12.dp)
+        )
     }
 }
 
@@ -426,28 +683,32 @@ private fun PlaylistVideoRow(
     onRemove: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(20.dp)
 
-    Card(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
             .then(
-                if (!item.isMissing) Modifier.clickable(onClick = onClick) else Modifier
-            )
-            .then(
-                if (item.isMissing) Modifier.alpha(0.62f) else Modifier
+                if (!item.isMissing) {
+                    Modifier
+                        .expressivePressScale(pressedScale = 0.98f)
+                        .clip(shape)
+                        .clickable(onClick = onClick)
+                } else {
+                    Modifier.alpha(0.62f)
+                }
             ),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isPlaying) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-            } else {
-                MaterialTheme.appSurfaces.cardContainer
-            }
-        ),
+        shape = shape,
+        color = if (isPlaying) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.appSurfaces.cardContainer
+        },
         border = if (isPlaying) {
             BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
-        } else null
+        } else null,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
@@ -458,8 +719,8 @@ private fun PlaylistVideoRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 96.dp, height = 58.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(width = 104.dp, height = 62.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.appSurfaces.nestedContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -476,6 +737,25 @@ private fun PlaylistVideoRow(
                         modifier = Modifier.fillMaxSize(),
                         showPlayIcon = false
                     )
+                    if (item.durationMs > 0L) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color.Black.copy(alpha = 0.72f),
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(4.dp)
+                        ) {
+                            Text(
+                                text = formatVideoDuration(item.durationMs),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -511,11 +791,12 @@ private fun PlaylistVideoRow(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
-                } else if (item.durationMs > 0L) {
+                } else if (isPlaying) {
                     Text(
-                        text = formatVideoDuration(item.durationMs),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Last played",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -534,7 +815,8 @@ private fun PlaylistVideoRow(
 
                 DropdownMenu(
                     expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false }
+                    onDismissRequest = { menuExpanded = false },
+                    containerColor = MaterialTheme.appSurfaces.cardContainer
                 ) {
                     if (canMoveUp) {
                         DropdownMenuItem(
@@ -578,6 +860,17 @@ private fun PlaylistVideoRow(
                 }
             }
         }
+    }
+}
+
+private fun formatTotalDuration(totalDurationMs: Long): String {
+    val totalMinutes = totalDurationMs / 60_000L
+    val hours = totalMinutes / 60L
+    val minutes = totalMinutes % 60L
+    return when {
+        hours > 0L -> "${hours}h ${minutes}m"
+        minutes > 0L -> "${minutes}m"
+        else -> "< 1m"
     }
 }
 

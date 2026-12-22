@@ -116,8 +116,8 @@ fun FolderGridItem(
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick),
             shape     = SingleColumnFolderCardShape,
             colors    = CardDefaults.cardColors(containerColor = bgColor),
-            elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 0.dp else 1.dp),
-            border    = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor)
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+            border    = if (isSelected || isRecentlyPlayed) BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor) else null
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -213,8 +213,8 @@ fun FolderGridItem(
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick),
             shape     = TwoColumnFolderCardShape,
             colors    = CardDefaults.cardColors(containerColor = bgColor),
-            elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 0.dp else 1.dp),
-            border    = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor)
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+            border    = if (isSelected || isRecentlyPlayed) BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor) else null
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Column(modifier = Modifier.fillMaxSize()) {

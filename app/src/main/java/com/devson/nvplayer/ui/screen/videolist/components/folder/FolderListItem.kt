@@ -87,7 +87,7 @@ fun NewCountBadge(
     val borderColor = if (isSelected) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
+        MaterialTheme.appSurfaces.cardContainer
     }
     Surface(
         modifier = modifier,
@@ -211,7 +211,7 @@ fun FolderListItem(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.primary
             isRecentlyPlayed -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+            else -> Color.Transparent
         },
         animationSpec = tween(180),
         label = "folderListBorder"
@@ -226,9 +226,14 @@ fun FolderListItem(
         shape     = FolderListItemCardShape,
         colors    = CardDefaults.cardColors(containerColor = bgColor),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = if (isSelected) 0.dp else 0.5.dp
+            defaultElevation = 0.dp,
+            pressedElevation = 0.dp
         ),
-        border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor)
+        border = if (isSelected || isRecentlyPlayed) {
+            BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor)
+        } else {
+            null
+        }
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Row(
