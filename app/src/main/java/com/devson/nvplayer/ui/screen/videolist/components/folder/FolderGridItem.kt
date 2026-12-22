@@ -54,6 +54,7 @@ import com.devson.nvplayer.ui.common.shapes.FolderShape
 import com.devson.nvplayer.ui.screen.videolist.components.common.VideoWatchState
 import com.devson.nvplayer.ui.screen.videolist.components.common.getWatchState
 import com.devson.nvplayer.ui.screens.videolist.components.selection.SelectionCheckmarkOverlay
+import com.devson.nvplayer.ui.theme.appSurfaces
 
 private val SingleColumnFolderCardShape = RoundedCornerShape(18.dp)
 private val TwoColumnFolderCardShape = RoundedCornerShape(14.dp)
@@ -85,7 +86,7 @@ fun FolderGridItem(
         ) is VideoWatchState.New }
     }
  
-    val normalBg = MaterialTheme.colorScheme.surfaceContainerLow
+    val normalBg = MaterialTheme.appSurfaces.cardContainer
     val bgColor by animateColorAsState(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.primaryContainer
@@ -99,7 +100,7 @@ fun FolderGridItem(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.primary
             isRecentlyPlayed -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+            else -> Color.Transparent
         },
         animationSpec = tween(180),
         label = "folderGridBorder"

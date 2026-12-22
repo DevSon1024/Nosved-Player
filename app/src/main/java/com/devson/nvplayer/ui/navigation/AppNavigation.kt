@@ -97,6 +97,7 @@ import com.devson.nvplayer.ui.navigation.components.rememberFloatingNavScrollBeh
 import com.devson.nvplayer.ui.theme.LocalMotionConfig
 import com.devson.nvplayer.ui.theme.LocalReducedMotion
 import com.devson.nvplayer.ui.theme.NavAnimationStyle
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.ui.theme.rememberMotionConfig
 import com.devson.nvplayer.ui.screen.settings.ControlLayoutEditorScreen
 
@@ -278,7 +279,7 @@ fun AppNavigation(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.appSurfaces.pageBackground)
             .onGloballyPositioned { coords ->
                 containerOffsetInRoot = coords.positionInRoot()
             }
@@ -307,7 +308,7 @@ fun AppNavigation(
                 startDestination = startDestination,
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
+                    .background(MaterialTheme.appSurfaces.pageBackground),
                 enterTransition = {
                     if (reducedMotion) {
                         fadeIn(animationSpec = NosvedMotion.effectsOrReduced(true))

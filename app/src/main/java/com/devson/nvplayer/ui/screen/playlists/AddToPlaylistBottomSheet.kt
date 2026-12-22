@@ -57,6 +57,7 @@ import com.devson.nvplayer.domain.model.Playlist
 import com.devson.nvplayer.domain.model.PlaylistType
 import com.devson.nvplayer.domain.model.Video
 import com.devson.nvplayer.ui.common.sheets.SmoothModalBottomSheet
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.viewmodel.PlaylistViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -111,7 +112,7 @@ fun AddToPlaylistBottomSheet(
 
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        containerColor = MaterialTheme.appSurfaces.cardContainer
     ) { dismissWithAnimation ->
         Column(
             modifier = Modifier
@@ -310,7 +311,7 @@ private fun SystemPlaylistQuickPill(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val containerColor = if (isActive) activeContainerColor else MaterialTheme.colorScheme.surfaceContainerHigh
+    val containerColor = if (isActive) activeContainerColor else MaterialTheme.appSurfaces.nestedContainer
     val contentColor = if (isActive) activeContentColor else MaterialTheme.colorScheme.onSurface
 
     Surface(
@@ -363,7 +364,7 @@ private fun PlaylistChecklistRow(
     ) {
         Surface(
             shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            color = MaterialTheme.appSurfaces.nestedContainer,
             modifier = Modifier.size(40.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {

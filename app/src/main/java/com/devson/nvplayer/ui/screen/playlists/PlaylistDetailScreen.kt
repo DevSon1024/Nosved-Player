@@ -73,6 +73,7 @@ import com.devson.nvplayer.ui.common.components.CustomEmptyStateView
 import com.devson.nvplayer.ui.screen.PlayerActivity
 import com.devson.nvplayer.ui.screen.videolist.components.common.PlayingIndicator
 import com.devson.nvplayer.ui.screen.videolist.components.video.VideoThumbnail
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.viewmodel.PlaylistViewModel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -177,12 +178,13 @@ fun PlaylistDetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar
                 )
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.appSurfaces.pageBackground,
         modifier = modifier
     ) { innerPadding ->
         if (items.isEmpty()) {
@@ -317,8 +319,7 @@ private fun PlaylistDetailHeroHeader(
 ) {
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+        color = MaterialTheme.appSurfaces.cardContainer,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -336,7 +337,7 @@ private fun PlaylistDetailHeroHeader(
                     modifier = Modifier
                         .size(width = 112.dp, height = 74.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        .background(MaterialTheme.appSurfaces.nestedContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     if (!coverUri.isNullOrBlank()) {
@@ -436,22 +437,17 @@ private fun PlaylistVideoRow(
             .then(
                 if (item.isMissing) Modifier.alpha(0.62f) else Modifier
             ),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isPlaying) {
                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
             } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
+                MaterialTheme.appSurfaces.cardContainer
             }
         ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isPlaying) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-            }
-        )
+        border = if (isPlaying) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
+        } else null
     ) {
         Row(
             modifier = Modifier
@@ -464,7 +460,7 @@ private fun PlaylistVideoRow(
                 modifier = Modifier
                     .size(width = 96.dp, height = 58.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    .background(MaterialTheme.appSurfaces.nestedContainer),
                 contentAlignment = Alignment.Center
             ) {
                 if (item.isMissing) {

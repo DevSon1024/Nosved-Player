@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.editor
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -126,15 +127,15 @@ fun MpvHelpScreen(
                     }
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 scrollBehavior = scrollBehavior
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { padding ->
         Column(
             modifier = Modifier
@@ -181,8 +182,8 @@ fun MpvHelpScreen(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    focusedContainerColor = MaterialTheme.appSurfaces.cardContainer,
+                    unfocusedContainerColor = MaterialTheme.appSurfaces.cardContainer,
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
@@ -277,7 +278,7 @@ fun MpvHelpScreen(
 @Composable
 private fun CategoryHeader(name: String) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.appSurfaces.cardContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
@@ -388,7 +389,7 @@ private fun KindBadge(kind: HelpEntryKind) {
         HelpEntryKind.OPTION -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
         HelpEntryKind.COMMAND -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
         HelpEntryKind.PROPERTY -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        HelpEntryKind.JS_API -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        HelpEntryKind.JS_API -> MaterialTheme.appSurfaces.nestedContainer to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
         shape = RoundedCornerShape(4.dp),

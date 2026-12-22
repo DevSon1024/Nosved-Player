@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.tools
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -63,7 +64,7 @@ fun SubtitleExtractionBottomSheet(
         },
         sheetState = sheetState,
         dragHandle = { BottomSheetDefaults.DragHandle() },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 6.dp
     ) { dismissWithAnimation ->
         Column(
@@ -128,7 +129,7 @@ fun SubtitleExtractionBottomSheet(
             // Video Summary Card
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.appSurfaces.cardContainer,
                 tonalElevation = 1.dp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -143,7 +144,7 @@ fun SubtitleExtractionBottomSheet(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        color = MaterialTheme.appSurfaces.nestedContainer,
                         modifier = Modifier.size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -318,7 +319,7 @@ fun SubtitleExtractionBottomSheet(
 
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                color = MaterialTheme.appSurfaces.cardContainer,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -516,7 +517,7 @@ private fun BottomSheetReadyContent(
 
         if (extractableTracks.size > 1) {
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.appSurfaces.cardContainer,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp)
@@ -563,7 +564,7 @@ private fun BottomSheetTrackCard(
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 1.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -588,7 +589,7 @@ private fun BottomSheetTrackCard(
                         color = if (track.isExtractable) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
+                            MaterialTheme.appSurfaces.nestedContainer
                         },
                         modifier = Modifier.size(38.dp)
                     ) {

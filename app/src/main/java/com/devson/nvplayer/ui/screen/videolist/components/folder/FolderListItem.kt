@@ -64,6 +64,7 @@ import com.devson.nvplayer.ui.screen.videolist.components.video.VideoThumbnail
 import com.devson.nvplayer.ui.screens.videolist.components.selection.SelectionCheckmarkOverlay
 import com.devson.nvplayer.util.formatDate
 import com.devson.nvplayer.util.formatSize
+import com.devson.nvplayer.ui.theme.appSurfaces
 
 private val FolderListItemCardShape = RoundedCornerShape(20.dp)
 private val NewBadgeShape = RoundedCornerShape(20.dp)
@@ -196,7 +197,7 @@ fun FolderListItem(
             settings.newVideoDaysThreshold
         ) is VideoWatchState.New }
     }
-    val normalBg = MaterialTheme.colorScheme.surfaceContainerLow
+    val normalBg = MaterialTheme.appSurfaces.cardContainer
     val bgColor by animateColorAsState(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.primaryContainer
@@ -362,7 +363,7 @@ private fun FolderMetaChip(text: String, isPrimary: Boolean) {
     val bgColor   = if (isPrimary)
         MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f)
     else
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+        MaterialTheme.appSurfaces.nestedContainer
  
     val textColor = if (isPrimary)
         MaterialTheme.colorScheme.onSecondaryContainer

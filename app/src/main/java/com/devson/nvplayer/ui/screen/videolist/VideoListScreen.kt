@@ -94,6 +94,7 @@ import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import com.devson.nvplayer.ui.screen.playlists.AddToPlaylistBottomSheet
 import com.devson.nvplayer.ui.screen.tools.SubtitleExtractionBottomSheet
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.viewmodel.PlaylistViewModel
 import kotlin.collections.get
 
@@ -525,7 +526,7 @@ fun VideoListScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.appSurfaces.pageBackground,
         topBar = {
             val titleText = when (viewSettings.viewMode) {
                 ViewMode.ALL_FOLDERS -> selectedFolder?.name

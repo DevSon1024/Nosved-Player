@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.settings
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -196,11 +197,11 @@ fun ControlLayoutEditorScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.appSurfaces.pageBackground
                 )
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { padding ->
         Column(
             modifier = Modifier
@@ -293,7 +294,7 @@ fun ControlLayoutEditorScreen(
                     .weight(1.3f)
                     .clip(RoundedCornerShape(16.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                color = MaterialTheme.appSurfaces.cardContainer
             ) {
                 if (activeList.isEmpty()) {
                     Box(
@@ -341,7 +342,7 @@ fun ControlLayoutEditorScreen(
                                             ),
                                         colors = CardDefaults.cardColors(
                                             containerColor = if (isDragging) {
-                                                MaterialTheme.colorScheme.surfaceContainerHighest
+                                                MaterialTheme.appSurfaces.nestedContainer
                                             } else {
                                                 MaterialTheme.colorScheme.surface
                                             }
@@ -409,7 +410,7 @@ fun ControlLayoutEditorScreen(
                     .weight(1f)
                     .clip(RoundedCornerShape(16.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                color = MaterialTheme.appSurfaces.cardContainer
             ) {
                 if (paletteButtons.isEmpty()) {
                     Box(
@@ -535,7 +536,7 @@ fun ControlLayoutEditorScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    .background(MaterialTheme.appSurfaces.nestedContainer),
                                 contentAlignment = Alignment.Center
                             ) {
                                 PlayerButtonIcon(
@@ -814,7 +815,7 @@ fun OrientationToggle(
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val containerColor = MaterialTheme.appSurfaces.cardContainer
     val selectedColor = MaterialTheme.colorScheme.primaryContainer
     val onSelectedColor = MaterialTheme.colorScheme.onPrimaryContainer
     val unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant

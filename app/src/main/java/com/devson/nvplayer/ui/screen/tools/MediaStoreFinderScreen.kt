@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screens.settings
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
@@ -85,10 +86,10 @@ fun MediaStoreFinderScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.appSurfaces.pageBackground)
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { padding ->
         Column(
             modifier = Modifier
@@ -152,7 +153,7 @@ fun MediaStoreFinderScreen(
             if (fileInfo != null) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.appSurfaces.nestedContainer)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(

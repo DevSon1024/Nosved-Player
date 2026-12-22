@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.common.components
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,7 +37,7 @@ fun FileOperationProgressDialog(
     ) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.appSurfaces.cardContainer,
             tonalElevation = 6.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -70,7 +71,7 @@ fun FileOperationProgressDialog(
                             .fillMaxWidth()
                             .height(8.dp),
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        trackColor = MaterialTheme.appSurfaces.nestedContainer
                     )
 
                     Row(

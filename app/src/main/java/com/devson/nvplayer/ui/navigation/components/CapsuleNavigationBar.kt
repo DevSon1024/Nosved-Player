@@ -97,6 +97,7 @@ import com.devson.nvplayer.ui.common.components.rememberLiquidGlassBorderBrush
 import com.devson.nvplayer.ui.theme.LocalMotionConfig
 import com.devson.nvplayer.ui.theme.LocalReducedMotion
 import com.devson.nvplayer.ui.theme.NosvedMotion
+import com.devson.nvplayer.ui.theme.appSurfaces
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -405,9 +406,9 @@ fun CapsuleNavigationBar(
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (effectiveLiquidGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+                color = if (effectiveLiquidGlass) Color.Transparent else MaterialTheme.appSurfaces.navChromeContainer.copy(alpha = 0.94f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, if (effectiveLiquidGlass) barBorderBrush else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))),
+                border = BorderStroke(1.dp, if (effectiveLiquidGlass) barBorderBrush else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))),
                 tonalElevation = if (effectiveLiquidGlass) 0.dp else 6.dp,
                 shadowElevation = if (effectiveLiquidGlass) 12.dp else 10.dp,
                 modifier = Modifier

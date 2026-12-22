@@ -94,11 +94,11 @@ enum class AppThemePalette(
             inverseSurface         = Color(0xFF2A3340),
             inverseOnSurface       = Color(0xFFF0F4F8),
             inversePrimary         = Color(0xFF80EEFF),
-            surfaceContainerLowest = Color(0xFFFAFCFF),
-            surfaceContainerLow    = Color(0xFFF0F4F8),
-            surfaceContainer       = Color(0xFFE3EAEF),
-            surfaceContainerHigh   = Color(0xFFFFFFFF),
-            surfaceContainerHighest= Color(0xFFFFFFFF),
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow    = Color(0xFFF3F7FA),
+            surfaceContainer       = Color(0xFFECF1F6),
+            surfaceContainerHigh   = Color(0xFFE4EBF1),
+            surfaceContainerHighest= Color(0xFFDCE4EC),
             scrim                  = Color(0xFF000000)
         )
 
@@ -130,11 +130,11 @@ enum class AppThemePalette(
             inverseSurface         = Color(0xFF2E3141),
             inverseOnSurface       = Color(0xFFECEEFF),
             inversePrimary         = Color(0xFFAEC6FF),
-            surfaceContainerLowest = Color(0xFFF7F9FF),
-            surfaceContainerLow    = Color(0xFFEEF1FB),
-            surfaceContainer       = Color(0xFFE8EDFF),
-            surfaceContainerHigh   = Color(0xFFFFFFFF),
-            surfaceContainerHighest= Color(0xFFFFFFFF),
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow    = Color(0xFFF4F6FC),
+            surfaceContainer       = Color(0xFFECF0FA),
+            surfaceContainerHigh   = Color(0xFFE4E9F6),
+            surfaceContainerHighest= Color(0xFFDCE2F2),
             scrim                  = Color(0xFF000000)
         )
 
@@ -166,11 +166,11 @@ enum class AppThemePalette(
             inverseSurface         = Color(0xFF1C302A),
             inverseOnSurface       = Color(0xFFEAF3EF),
             inversePrimary         = Color(0xFF80CBC4),
-            surfaceContainerLowest = Color(0xFFF5FBF8),
-            surfaceContainerLow    = Color(0xFFF1F8F5),
-            surfaceContainer       = Color(0xFFDEEEE9),
-            surfaceContainerHigh   = Color(0xFFFFFFFF),
-            surfaceContainerHighest= Color(0xFFFFFFFF),
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow    = Color(0xFFF3F9F6),
+            surfaceContainer       = Color(0xFFEBF4F0),
+            surfaceContainerHigh   = Color(0xFFE3EEE9),
+            surfaceContainerHighest= Color(0xFFDBE8E2),
             scrim                  = Color(0xFF000000)
         )
 
@@ -202,11 +202,11 @@ enum class AppThemePalette(
             inverseSurface         = Color(0xFF3B2921),
             inverseOnSurface       = Color(0xFFFDF4EF),
             inversePrimary         = Color(0xFFFF8A65),
-            surfaceContainerLowest = Color(0xFFFFF8F5),
-            surfaceContainerLow    = Color(0xFFFDF4EF),
-            surfaceContainer       = Color(0xFFF5E9E3),
-            surfaceContainerHigh   = Color(0xFFFFFFFF),
-            surfaceContainerHighest= Color(0xFFFFFFFF),
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow    = Color(0xFFFDF6F2),
+            surfaceContainer       = Color(0xFFF9EFEA),
+            surfaceContainerHigh   = Color(0xFFF4E7E0),
+            surfaceContainerHighest= Color(0xFFEEE0D7),
             scrim                  = Color(0xFF000000)
         )
 
@@ -238,11 +238,11 @@ enum class AppThemePalette(
             inverseSurface         = Color(0xFF3B2328),
             inverseOnSurface       = Color(0xFFFDF2F5),
             inversePrimary         = Color(0xFFF48FB1),
-            surfaceContainerLowest = Color(0xFFFFF7F9),
-            surfaceContainerLow    = Color(0xFFFDF2F5),
-            surfaceContainer       = Color(0xFFF5E7EC),
-            surfaceContainerHigh   = Color(0xFFFFFFFF),
-            surfaceContainerHighest= Color(0xFFFFFFFF),
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow    = Color(0xFFFDF4F7),
+            surfaceContainer       = Color(0xFFF8ECF0),
+            surfaceContainerHigh   = Color(0xFFF2E3E8),
+            surfaceContainerHighest= Color(0xFFECDAE0),
             scrim                  = Color(0xFF000000)
         )
 
@@ -274,11 +274,11 @@ enum class AppThemePalette(
             inverseSurface         = Color(0xFF292A38),
             inverseOnSurface       = Color(0xFFF2F3F8),
             inversePrimary         = Color(0xFFB0BEC5),
-            surfaceContainerLowest = Color(0xFFF8F9FF),
-            surfaceContainerLow    = Color(0xFFF2F3F8),
-            surfaceContainer       = Color(0xFFE6E8F3),
-            surfaceContainerHigh   = Color(0xFFFFFFFF),
-            surfaceContainerHighest= Color(0xFFFFFFFF),
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow    = Color(0xFFF5F6FA),
+            surfaceContainer       = Color(0xFFEDEFF6),
+            surfaceContainerHigh   = Color(0xFFE5E7F1),
+            surfaceContainerHighest= Color(0xFFDDE0EC),
             scrim                  = Color(0xFF000000)
         )
     }

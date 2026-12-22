@@ -64,6 +64,7 @@ import com.devson.nvplayer.domain.model.Video
 import com.devson.nvplayer.domain.model.VideoFolder
 import com.devson.nvplayer.domain.model.ViewSettings
 import com.devson.nvplayer.ui.theme.LocalMotionConfig
+import com.devson.nvplayer.ui.theme.appSurfaces
 
 @Composable
 fun SelectionBottomAppBar(
@@ -177,11 +178,11 @@ fun SelectionBottomAppBar(
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (effectiveLiquidGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+                color = if (effectiveLiquidGlass) Color.Transparent else MaterialTheme.appSurfaces.navChromeContainer.copy(alpha = 0.94f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 border = BorderStroke(
                     1.dp,
-                    if (effectiveLiquidGlass) barBorderBrush else SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    if (effectiveLiquidGlass) barBorderBrush else SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
                 ),
                 tonalElevation = if (effectiveLiquidGlass) 0.dp else 6.dp,
                 shadowElevation = if (effectiveLiquidGlass) 12.dp else 10.dp,

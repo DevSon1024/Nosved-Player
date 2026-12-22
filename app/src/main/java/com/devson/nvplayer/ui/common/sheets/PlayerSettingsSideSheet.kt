@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.common.sheets
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import com.devson.nvplayer.ui.common.components.NosvedSwitch
@@ -255,7 +256,7 @@ fun PlayerSettingsSideSheet(
                             .fillMaxWidth()
                             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)
                             .background(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
+                                color = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.25f),
                                 shape = RoundedCornerShape(12.dp)
                             )
                             .padding(4.dp),
@@ -801,7 +802,7 @@ private fun SpeedTab(
                                     .clip(CircleShape)
                                     .background(
                                         if (isValid) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.surfaceVariant
+                                        else MaterialTheme.appSurfaces.nestedContainer
                                     )
                             ) {
                                 Icon(
@@ -899,7 +900,7 @@ private fun SpeedTab(
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                        else MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.4f)
                                     )
                                     .border(
                                         width = 1.5.dp,

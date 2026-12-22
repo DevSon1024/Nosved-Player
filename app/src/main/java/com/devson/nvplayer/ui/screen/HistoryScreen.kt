@@ -46,6 +46,7 @@ import com.devson.nvplayer.ui.common.components.FastScrollerOverlay
 import com.devson.nvplayer.ui.screen.videolist.components.common.WatchProgressBar
 import com.devson.nvplayer.ui.screen.videolist.components.video.VideoThumbnail
 import com.devson.nvplayer.ui.screens.videolist.utils.shareVideos
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.util.formatDuration
 import com.devson.nvplayer.util.formatSize
 import com.devson.nvplayer.viewmodel.HistoryFilter
@@ -108,7 +109,7 @@ fun HistoryScreen(
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.appSurfaces.pageBackground,
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -278,8 +279,8 @@ fun HistoryScreen(
                     }
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
                     actionIconContentColor = MaterialTheme.colorScheme.onBackground
@@ -592,7 +593,7 @@ private fun HistoryEmptyState(
             modifier = Modifier
                 .size(72.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                .background(MaterialTheme.appSurfaces.nestedContainer),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -651,7 +652,7 @@ private fun HistoryListItem(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
         } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
+            MaterialTheme.appSurfaces.cardContainer
         },
         label = "listItemBg"
     )
@@ -818,7 +819,7 @@ private fun HistoryGridItem(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
         } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
+            MaterialTheme.appSurfaces.cardContainer
         },
         label = "gridItemBg"
     )

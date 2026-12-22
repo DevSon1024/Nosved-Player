@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.settings
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -64,15 +65,15 @@ fun CreditsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 scrollBehavior = scrollBehavior
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { padding ->
         Column(
             modifier = Modifier
@@ -124,7 +125,7 @@ private fun CreditsHeroCard() {
             .fillMaxWidth()
             .widthIn(max = 600.dp),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 4.dp
     ) {
         Column(
@@ -185,7 +186,7 @@ private fun LibraryCard(
             .fillMaxWidth()
             .clickable { openUrl(context, library.url) },
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 2.dp
     ) {
         Column(

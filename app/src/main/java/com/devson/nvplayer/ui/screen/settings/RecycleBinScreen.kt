@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.settings
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.app.Activity
 import android.net.Uri
 import android.widget.Toast
@@ -167,15 +168,15 @@ fun RecycleBinScreen(
                 },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
                     actionIconContentColor = MaterialTheme.colorScheme.onBackground
                 )
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.appSurfaces.pageBackground,
         bottomBar = {
             AnimatedVisibility(
                 visible = isSelectionActive,
@@ -185,7 +186,7 @@ fun RecycleBinScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = MaterialTheme.appSurfaces.cardContainer,
                     tonalElevation = 6.dp,
                     shadowElevation = 8.dp
                 ) {
@@ -404,7 +405,7 @@ private fun RecycleBinSummaryCard(
             .fillMaxWidth()
             .padding(bottom = 6.dp),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 2.dp
     ) {
         Row(
@@ -454,7 +455,7 @@ private fun EmptyRecycleBinView(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .size(80.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .background(MaterialTheme.appSurfaces.cardContainer),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -508,7 +509,7 @@ private fun TrashedVideoItem(
                 onLongClick = onLongClick
             ),
         shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.appSurfaces.cardContainer,
         border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
         tonalElevation = if (isSelected) 4.dp else 1.dp
     ) {
@@ -530,7 +531,7 @@ private fun TrashedVideoItem(
                 modifier = Modifier
                     .size(width = 112.dp, height = 74.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .background(MaterialTheme.appSurfaces.nestedContainer)
             ) {
                 AsyncImage(
                     model = imageRequest,

@@ -30,6 +30,7 @@ import com.devson.nvplayer.ui.common.sheets.SmoothModalBottomSheet
 import com.devson.nvplayer.ui.common.sheets.IconToggleButton
 import com.devson.nvplayer.ui.common.sheets.SettingsSectionLabel
 import com.devson.nvplayer.ui.screen.videolist.components.video.VideoListContent
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.viewmodel.VideoListViewModel
 import com.devson.nvplayer.viewmodel.HomeViewModel
 
@@ -62,7 +63,7 @@ fun SearchResultsScreen(
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.appSurfaces.pageBackground,
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -84,8 +85,8 @@ fun SearchResultsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
                     actionIconContentColor = MaterialTheme.colorScheme.onBackground
@@ -122,7 +123,7 @@ fun SearchResultsScreen(
             SmoothModalBottomSheet(
                 onDismissRequest = { showLayoutSheet = false },
                 sheetState = sheetState,
-                containerColor = MaterialTheme.colorScheme.surface
+                containerColor = MaterialTheme.appSurfaces.cardContainer
             ) { dismissWithAnimation ->
                 Column(
                     modifier = Modifier

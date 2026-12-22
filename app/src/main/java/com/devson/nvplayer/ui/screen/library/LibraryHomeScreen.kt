@@ -60,6 +60,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.WatchLater
 import com.devson.nvplayer.domain.model.PlaylistType
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.viewmodel.LibraryViewModel
 import com.devson.nvplayer.viewmodel.PlaylistViewModel
 
@@ -216,8 +217,8 @@ fun LibraryHomeScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        scrolledContainerColor = MaterialTheme.colorScheme.background,
+                        containerColor = MaterialTheme.appSurfaces.pageBackground,
+                        scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                         titleContentColor = MaterialTheme.colorScheme.onBackground,
                         actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -245,7 +246,7 @@ fun LibraryHomeScreen(
                 onNetworkStreamClick = { showNetworkDialog = true }
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.appSurfaces.pageBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = modifier
     ) { innerPadding ->
@@ -659,6 +660,10 @@ private fun LibraryPlaylistsQuickStrip(
                     modifier = Modifier.size(18.dp)
                 )
             },
+            colors = AssistChipDefaults.assistChipColors(
+                containerColor = MaterialTheme.appSurfaces.cardContainer
+            ),
+            border = null,
             shape = CircleShape
         )
 
@@ -678,6 +683,10 @@ private fun LibraryPlaylistsQuickStrip(
                     modifier = Modifier.size(18.dp)
                 )
             },
+            colors = AssistChipDefaults.assistChipColors(
+                containerColor = MaterialTheme.appSurfaces.cardContainer
+            ),
+            border = null,
             shape = CircleShape
         )
 
@@ -694,6 +703,10 @@ private fun LibraryPlaylistsQuickStrip(
                     modifier = Modifier.size(18.dp)
                 )
             },
+            colors = AssistChipDefaults.assistChipColors(
+                containerColor = MaterialTheme.appSurfaces.cardContainer
+            ),
+            border = null,
             shape = CircleShape
         )
     }

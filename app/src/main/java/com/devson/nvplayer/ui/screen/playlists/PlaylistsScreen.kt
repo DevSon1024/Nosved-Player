@@ -77,6 +77,7 @@ import com.devson.nvplayer.domain.model.Video
 import com.devson.nvplayer.ui.common.components.CustomEmptyStateView
 import com.devson.nvplayer.ui.screen.PlayerActivity
 import com.devson.nvplayer.ui.screen.videolist.components.video.VideoThumbnail
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.viewmodel.PlaylistViewModel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -207,7 +208,8 @@ fun PlaylistsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar
                 )
             )
         },
@@ -226,7 +228,7 @@ fun PlaylistsScreen(
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.appSurfaces.pageBackground,
         modifier = modifier
     ) { innerPadding ->
         LazyVerticalGrid(
@@ -466,20 +468,19 @@ private fun CustomPlaylistCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            containerColor = MaterialTheme.appSurfaces.cardContainer
+        )
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 10f)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(MaterialTheme.appSurfaces.nestedContainer)
             ) {
                 val cover = playlist.coverUri
                 if (!cover.isNullOrBlank()) {

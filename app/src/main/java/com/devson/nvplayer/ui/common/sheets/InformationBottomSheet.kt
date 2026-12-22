@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.common.sheets
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -61,7 +62,7 @@ fun InformationBottomSheet(
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.appSurfaces.cardContainer,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) { dismissWithAnimation ->
         Column(
@@ -121,7 +122,7 @@ fun InformationBottomSheet(
                 ) {
                     ElevatedCard(
                         colors = CardDefaults.elevatedCardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            containerColor = MaterialTheme.appSurfaces.cardContainer
                         ),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -154,7 +155,7 @@ fun InformationBottomSheet(
 
                     ElevatedCard(
                         colors = CardDefaults.elevatedCardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            containerColor = MaterialTheme.appSurfaces.cardContainer
                         ),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -229,7 +230,7 @@ fun SingleVideoInformationContent(
                 .fillMaxWidth()
                 .padding(bottom = 12.dp),
             colors = CardDefaults.elevatedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                containerColor = MaterialTheme.appSurfaces.cardContainer
             ),
             shape = RoundedCornerShape(16.dp)
         ) {
@@ -243,7 +244,7 @@ fun SingleVideoInformationContent(
                     modifier = Modifier
                         .size(width = 80.dp, height = 56.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                        .background(MaterialTheme.appSurfaces.nestedContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     VideoThumbnail(
@@ -370,7 +371,7 @@ fun SingleVideoInformationContent(
                     when (selectedTab) {
                         0 -> {
                             ElevatedCard(
-                                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.appSurfaces.cardContainer),
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -406,7 +407,7 @@ fun SingleVideoInformationContent(
                             if (otherSections.isNotEmpty()) {
                                 otherSections.forEach { section ->
                                     ElevatedCard(
-                                        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                                        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.appSurfaces.cardContainer),
                                         shape = RoundedCornerShape(16.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -434,7 +435,7 @@ fun SingleVideoInformationContent(
                         }
                         1 -> {
                             ElevatedCard(
-                                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.appSurfaces.cardContainer),
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -475,7 +476,7 @@ fun SingleVideoInformationContent(
                         }
                         2 -> {
                             ElevatedCard(
-                                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.appSurfaces.cardContainer),
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -512,7 +513,7 @@ fun SingleVideoInformationContent(
                         }
                         3 -> {
                             ElevatedCard(
-                                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.appSurfaces.cardContainer),
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -563,7 +564,7 @@ fun SingleVideoInformationContent(
         } else {
             // Fallback default single video details card
             ElevatedCard(
-                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.appSurfaces.cardContainer),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {

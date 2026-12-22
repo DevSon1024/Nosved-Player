@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.common.sheets
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import com.devson.nvplayer.ui.common.components.NosvedSwitch
@@ -151,7 +152,7 @@ fun AudioSettingsSideSheet(
                         shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)
                     ),
                 shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                color = MaterialTheme.appSurfaces.cardContainer.copy(alpha = 0.96f),
                 tonalElevation = 8.dp
             ) {
                 Column(
@@ -174,7 +175,7 @@ fun AudioSettingsSideSheet(
                                 IconButton(
                                     onClick = { currentPage = AudioSheetPage.MAIN },
                                     colors = IconButtonDefaults.iconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                        containerColor = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.5f)
                                     )
                                 ) {
                                     Icon(
@@ -236,7 +237,7 @@ fun AudioSettingsSideSheet(
                         IconButton(
                             onClick = onDismiss,
                             colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                containerColor = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.5f)
                             )
                         ) {
                             Icon(
@@ -291,7 +292,7 @@ fun AudioSettingsSideSheet(
                             if (audioTracks.isEmpty()) {
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                    color = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.3f),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
@@ -433,7 +434,7 @@ fun AudioSettingsSideSheet(
                             if (!useSwAudioDecoder) {
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                    color = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.45f),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
@@ -474,7 +475,7 @@ fun AudioSettingsSideSheet(
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         Surface(
-                                            color = MaterialTheme.colorScheme.surfaceVariant,
+                                            color = MaterialTheme.appSurfaces.nestedContainer,
                                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                             shape = CircleShape,
                                             modifier = Modifier.size(36.dp)
@@ -552,7 +553,7 @@ fun AudioSettingsSideSheet(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Surface(
-                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                            color = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.7f),
                                             shape = CircleShape,
                                             modifier = Modifier
                                                 .size(34.dp)
@@ -580,7 +581,7 @@ fun AudioSettingsSideSheet(
                                             color = if (audioDelayMs != 0L) {
                                                 MaterialTheme.colorScheme.primaryContainer
                                             } else {
-                                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                                MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.55f)
                                             }
                                         ) {
                                             Text(
@@ -597,7 +598,7 @@ fun AudioSettingsSideSheet(
                                         }
 
                                         Surface(
-                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                            color = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.7f),
                                             shape = CircleShape,
                                             modifier = Modifier
                                                 .size(34.dp)
@@ -715,7 +716,7 @@ fun AudioSettingsSideSheet(
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         Surface(
-                                            color = if (audioBoosterEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                            color = if (audioBoosterEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.appSurfaces.nestedContainer,
                                             contentColor = if (audioBoosterEnabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                             shape = CircleShape,
                                             modifier = Modifier.size(36.dp)
@@ -806,7 +807,7 @@ private fun TrackCard(
             ) {
                 if (icon != null) {
                     Surface(
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.appSurfaces.nestedContainer,
                         contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                         shape = CircleShape,
                         modifier = Modifier.size(34.dp)

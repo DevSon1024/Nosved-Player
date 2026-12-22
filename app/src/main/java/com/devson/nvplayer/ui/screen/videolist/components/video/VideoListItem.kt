@@ -39,6 +39,7 @@ import com.devson.nvplayer.ui.screen.videolist.components.common.VideoWatchState
 import com.devson.nvplayer.ui.screen.videolist.components.common.WatchProgressBar
 import com.devson.nvplayer.ui.screen.videolist.components.common.WatchStateBadge
 import com.devson.nvplayer.ui.screen.videolist.components.common.getWatchState
+import com.devson.nvplayer.ui.theme.appSurfaces
 
 private val ItemCardShape = RoundedCornerShape(20.dp)
 private val ThumbnailCardShape = RoundedCornerShape(10.dp)
@@ -63,7 +64,7 @@ fun VideoListItem(
     val haptic = LocalHapticFeedback.current
  
     // Smooth background colour transition on select and recent play highlight
-    val normalBg = MaterialTheme.colorScheme.surfaceContainerLow
+    val normalBg = MaterialTheme.appSurfaces.cardContainer
     val bgColor by animateColorAsState(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.primaryContainer
@@ -77,12 +78,12 @@ fun VideoListItem(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.primary
             isRecentlyPlayed -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+            else -> Color.Transparent
         },
         animationSpec = tween(180),
         label = "listItemBorder"
     )
- 
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -98,13 +99,15 @@ fun VideoListItem(
         shape     = ItemCardShape,
         colors    = CardDefaults.cardColors(containerColor = bgColor),
         elevation = CardDefaults.cardElevation(
-            defaultElevation  = if (isSelected) 0.dp else 0.5.dp,
+            defaultElevation  = 0.dp,
             pressedElevation  = 0.dp
         ),
-        border = BorderStroke(
-            width = if (isSelected) 1.5.dp else 1.dp,
-            color = borderColor
-        )
+        border = if (isSelected || isRecentlyPlayed) {
+            BorderStroke(
+                width = if (isSelected) 1.5.dp else 1.dp,
+                color = borderColor
+            )
+        } else null
     ) {
         Row(
             modifier = Modifier
@@ -146,7 +149,7 @@ fun VideoListItem(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                            .background(MaterialTheme.appSurfaces.nestedContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(

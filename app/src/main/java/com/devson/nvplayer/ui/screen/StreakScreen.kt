@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devson.nvplayer.R
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.viewmodel.StreakDayActivity
 import com.devson.nvplayer.viewmodel.StreakUiState
 import com.devson.nvplayer.viewmodel.TodayStreakStatus
@@ -48,7 +49,7 @@ fun StreakScreen(
     val scrollState = rememberScrollState()
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.appSurfaces.pageBackground,
         topBar = {
             TopAppBar(
                 title = {
@@ -66,7 +67,8 @@ fun StreakScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 )
@@ -110,13 +112,12 @@ fun StreakHeroCard(
     modifier: Modifier = Modifier
 ) {
     val flameColor = if (streakUiState.currentStreak > 0) Color(0xFFFF6D00) else MaterialTheme.colorScheme.outline
-    val cardBackground = MaterialTheme.colorScheme.surfaceContainerHigh
+    val cardBackground = MaterialTheme.appSurfaces.cardContainer
 
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = cardBackground),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        colors = CardDefaults.cardColors(containerColor = cardBackground)
     ) {
         Column(
             modifier = Modifier
@@ -206,7 +207,7 @@ fun TodayStatusCard(
             "Watch at least 10% of any video today to extend your streak to ${streakUiState.currentStreak + 1} days."
         )
         TodayStreakStatus.NOT_STARTED -> Quadruple(
-            MaterialTheme.colorScheme.surfaceContainerHigh,
+            MaterialTheme.appSurfaces.cardContainer,
             Icons.Default.PlayCircle,
             "Start Your Streak Today",
             "Watch at least 10% of any video today to start day 1 of your streak."
@@ -302,7 +303,7 @@ fun RecentActivityCalendarStrip(
 private fun DayActivityPill(day: StreakDayActivity) {
     val flameColor = Color(0xFFFF6D00)
     val checkColor = Color(0xFF2E7D32)
-    val inactiveBg = MaterialTheme.colorScheme.surfaceContainerHighest
+    val inactiveBg = MaterialTheme.appSurfaces.nestedContainer
 
     val borderColor = if (day.isToday) MaterialTheme.colorScheme.primary else Color.Transparent
 
@@ -546,7 +547,7 @@ fun WatchStreakBannerCard(
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.appSurfaces.cardContainer)
     ) {
         Row(
             modifier = Modifier

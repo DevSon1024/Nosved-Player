@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import com.devson.nvplayer.R
 import com.devson.nvplayer.ui.theme.AppThemePalette
 import com.devson.nvplayer.ui.theme.NavAnimationStyle
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.devson.nvplayer.viewmodel.SettingsViewModel
 import com.devson.nvplayer.domain.model.ThumbnailMode
@@ -144,15 +145,15 @@ fun AppearanceSettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 scrollBehavior = scrollBehavior
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -946,10 +947,9 @@ private fun SettingToggleCard(
                 ),
                 RoundedCornerShape(14.dp)
             ),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (checked && enabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.12f)
-            else MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         )
     ) {
         Row(
@@ -1030,9 +1030,9 @@ private fun SettingClickableCard(
                 ),
                 RoundedCornerShape(14.dp)
             ),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         )
     ) {
         Row(

@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.common.sheets
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
@@ -111,7 +112,7 @@ fun ChaptersSideSheet(
                         shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)
                     ),
                 shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                color = MaterialTheme.appSurfaces.cardContainer.copy(alpha = 0.96f),
                 tonalElevation = 8.dp
             ) {
                 Column(
@@ -163,7 +164,7 @@ fun ChaptersSideSheet(
                         IconButton(
                             onClick = onDismiss,
                             colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                containerColor = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.5f)
                             )
                         ) {
                             Icon(
@@ -249,7 +250,7 @@ fun ChaptersSideSheet(
                     if (chapters.isEmpty()) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                            color = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.3f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -329,7 +330,7 @@ fun ChaptersSideSheet(
                                                 )
                                             } else {
                                                 Surface(
-                                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                                    color = MaterialTheme.appSurfaces.nestedContainer,
                                                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     shape = CircleShape,
                                                     modifier = Modifier.size(20.dp)
@@ -357,7 +358,7 @@ fun ChaptersSideSheet(
                                         Spacer(modifier = Modifier.width(12.dp))
 
                                         Surface(
-                                            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.6f),
                                             contentColor = if (isCurrent) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                             shape = RoundedCornerShape(8.dp)
                                         ) {

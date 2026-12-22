@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.settings
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import com.devson.nvplayer.ui.common.components.NosvedSwitch
@@ -125,7 +126,7 @@ fun FolderScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.appSurfaces.pageBackground
                 )
             )
         },
@@ -150,7 +151,7 @@ fun FolderScreen(
                 }
             }
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -170,7 +171,7 @@ fun FolderScreen(
                             onHighlightFinished = onHighlightConsumed
                         ),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        containerColor = MaterialTheme.appSurfaces.cardContainer
                     ),
                     shape = RoundedCornerShape(16.dp)
                 ) {
@@ -241,7 +242,7 @@ fun FolderScreen(
             //  Tab row 
             TabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = MaterialTheme.appSurfaces.pageBackground,
                 contentColor = MaterialTheme.colorScheme.primary
             ) {
                 Tab(
@@ -442,7 +443,7 @@ private fun FilterModeChip(
     modifier: Modifier = Modifier,
     activeColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primaryContainer
 ) {
-    val containerColor = if (selected) activeColor else MaterialTheme.colorScheme.surfaceContainerHigh
+    val containerColor = if (selected) activeColor else MaterialTheme.appSurfaces.cardContainer
     val contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
     else MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -586,7 +587,7 @@ private fun FolderPathRow(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         )
     ) {
         Row(

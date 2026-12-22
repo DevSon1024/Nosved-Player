@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.videolist.components
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -73,7 +74,7 @@ fun DeleteConfirmationDialog(
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.appSurfaces.cardContainer,
             tonalElevation = 6.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
             modifier = Modifier.fillMaxWidth()
@@ -219,7 +220,7 @@ fun DeleteConfirmationDialog(
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.25f),
+                                    containerColor = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.25f),
                                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             ) {
@@ -345,7 +346,7 @@ fun DeleteConfirmationDialog(
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.25f),
+                                    containerColor = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.25f),
                                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             ) {
