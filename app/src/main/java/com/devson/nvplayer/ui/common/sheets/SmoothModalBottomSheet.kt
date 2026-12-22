@@ -40,7 +40,7 @@ val LocalBottomSheetDismiss = compositionLocalOf<() -> Unit> { {} }
 fun SmoothModalBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
     shape: Shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     containerColor: Color = MaterialTheme.appSurfaces.cardContainer,
@@ -93,11 +93,7 @@ fun SmoothModalBottomSheet(
     ) {
         CompositionLocalProvider(LocalBottomSheetDismiss provides dismissWithAnimation) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateContentSize(
-                        animationSpec = NosvedMotion.emphasizedInScreenSpec(NosvedMotion.DURATION_MEDIUM_2)
-                    )
+                modifier = Modifier.fillMaxWidth()
             ) {
                 content(dismissWithAnimation)
             }

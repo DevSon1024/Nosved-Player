@@ -36,6 +36,7 @@ import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devson.nvplayer.data.database.EpisodeEntity
 import com.devson.nvplayer.data.model.LibraryMediaType
@@ -75,7 +76,7 @@ fun SeriesDetailScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
+                .background(MaterialTheme.appSurfaces.pageBackground),
             contentAlignment = Alignment.Center
         ) {
             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
@@ -104,7 +105,7 @@ fun SeriesDetailScreen(
 
     val topBarColor by animateColorAsState(
         targetValue = if (isScrolledPastBackdrop) {
-            MaterialTheme.colorScheme.background
+            MaterialTheme.appSurfaces.scrolledTopBar
         } else {
             Color.Transparent
         },
@@ -129,8 +130,8 @@ fun SeriesDetailScreen(
     val imageRequest = remember(firstEpisodeUri) {
         ImageRequest.Builder(context)
             .data(firstEpisodeUri)
-            .size(640, 360)
-            .precision(coil3.size.Precision.INEXACT)
+            .size(1280, 720)
+            .precision(coil3.size.Precision.EXACT)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .diskCachePolicy(CachePolicy.ENABLED)
             .crossfade(false)
@@ -140,7 +141,7 @@ fun SeriesDetailScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.appSurfaces.pageBackground)
     ) {
         LazyColumn(
             state = listState,
@@ -177,7 +178,7 @@ fun SeriesDetailScreen(
                                     colors = listOf(
                                         Color.Black.copy(alpha = 0.4f),
                                         Color.Transparent,
-                                        MaterialTheme.colorScheme.background
+                                        MaterialTheme.appSurfaces.pageBackground
                                     )
                                 )
                             )
@@ -250,7 +251,7 @@ fun SeriesDetailScreen(
                         }
 
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            color = MaterialTheme.appSurfaces.cardContainer,
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
@@ -262,7 +263,7 @@ fun SeriesDetailScreen(
                         }
 
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            color = MaterialTheme.appSurfaces.cardContainer,
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(

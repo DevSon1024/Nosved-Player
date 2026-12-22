@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.common
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -137,7 +138,7 @@ fun RotarySortWheelDialog(
                     // Bottom info card - Material You surface with strong contrast
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        color = MaterialTheme.appSurfaces.nestedContainer,
                         tonalElevation = 6.dp,
                         shadowElevation = 8.dp,
                         modifier = Modifier.widthIn(min = 200.dp)
@@ -210,7 +211,7 @@ fun RotarySortWheel(
             )
             .clip(CircleShape)
             // More opaque ring so it's clearly visible on the dark scrim
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f))
+            .background(MaterialTheme.appSurfaces.cardContainer.copy(alpha = 0.95f))
             .border(
                 width = 2.dp,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
@@ -310,7 +311,7 @@ fun RotarySortWheel(
                         } else {
                             Modifier
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .background(MaterialTheme.appSurfaces.cardContainer)
                                 .border(
                                     width = 1.dp,
                                     color = MaterialTheme.colorScheme.outlineVariant,

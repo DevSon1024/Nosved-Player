@@ -260,7 +260,7 @@ fun RecentActivityCalendarStrip(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.appSurfaces.cardContainer)
     ) {
         Column(
             modifier = Modifier
@@ -423,7 +423,7 @@ fun StatMiniCard(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.appSurfaces.cardContainer)
     ) {
         Column(
             modifier = Modifier
@@ -458,7 +458,7 @@ fun StreakRulesCard(modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.appSurfaces.cardContainer)
     ) {
         Column(
             modifier = Modifier

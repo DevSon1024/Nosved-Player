@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -149,7 +150,7 @@ fun ProfileScreen(
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.appSurfaces.pageBackground,
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -175,7 +176,7 @@ fun ProfileScreen(
                     IconButton(
                         onClick = onStreakClick,
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                            containerColor = MaterialTheme.appSurfaces.cardContainer
                         ),
                         modifier = Modifier
                             .padding(end = 4.dp)
@@ -194,7 +195,7 @@ fun ProfileScreen(
                     IconButton(
                         onClick = onCustomizeClick,
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                            containerColor = MaterialTheme.appSurfaces.cardContainer
                         ),
                         modifier = Modifier
                             .padding(end = 8.dp)
@@ -213,8 +214,8 @@ fun ProfileScreen(
                 },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 )
@@ -374,7 +375,7 @@ fun ProfileScreen(
                                         title = "Storage",
                                         subtitle = "Analyze media space",
                                         icon = Icons.Default.Analytics,
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        containerColor = MaterialTheme.appSurfaces.cardContainer,
                                         iconColor = MaterialTheme.colorScheme.primary,
                                         onClick = onStorageAnalyzerClick,
                                         modifier = Modifier.weight(1f)
@@ -389,7 +390,7 @@ fun ProfileScreen(
                                         title = "Watch Streak",
                                         subtitle = "Daily goals & activity",
                                         icon = Icons.Default.Whatshot,
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        containerColor = MaterialTheme.appSurfaces.cardContainer,
                                         iconColor = Color(0xFFFF6D00),
                                         onClick = onStreakClick,
                                         modifier = Modifier.fillMaxWidth()
@@ -500,7 +501,7 @@ fun ProfileScreen(
                                                         .clickable { onSeeMoreHistoryClick() },
                                                     shape = MaterialTheme.shapes.extraLarge,
                                                     colors = CardDefaults.elevatedCardColors(
-                                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                                                        containerColor = MaterialTheme.appSurfaces.cardContainer
                                                     ),
                                                     elevation = CardDefaults.elevatedCardElevation(
                                                         defaultElevation = 3.dp,
@@ -550,7 +551,7 @@ fun ProfileScreen(
                                             .padding(horizontal = 20.dp),
                                         shape = RoundedCornerShape(20.dp),
                                         colors = CardDefaults.cardColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                            containerColor = MaterialTheme.appSurfaces.cardContainer
                                         ),
                                         border = BorderStroke(
                                             1.dp,
@@ -614,7 +615,7 @@ fun ProfileScreen(
                                         .clickable(onClick = onStorageAnalyzerClick),
                                     shape = RoundedCornerShape(20.dp),
                                     colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                                        containerColor = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.3f)
                                     )
                                 ) {
                                     Column(
@@ -717,7 +718,7 @@ private fun ProfileHeaderCard(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         )
     ) {
         Column(
@@ -911,7 +912,7 @@ private fun QuickActionCardBentoSmall(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         ),
         border = BorderStroke(
             1.dp,
@@ -980,7 +981,7 @@ private fun LatestVideoItem(
             ),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         ),
         elevation = CardDefaults.elevatedCardElevation(
             defaultElevation = 2.dp,
@@ -1101,7 +1102,7 @@ private fun HistoryCardItem(
             ),
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         ),
         elevation = CardDefaults.elevatedCardElevation(
             defaultElevation = 3.dp,

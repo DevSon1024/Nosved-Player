@@ -57,7 +57,7 @@ fun InformationBottomSheet(
     selectedVideos: Set<Video>,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
