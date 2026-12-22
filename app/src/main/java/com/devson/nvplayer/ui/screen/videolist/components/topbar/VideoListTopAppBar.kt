@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devson.nvplayer.domain.model.StorageVolumeInfo
 import com.devson.nvplayer.ui.common.popup.SearchSuggestionsPopup
+import com.devson.nvplayer.ui.theme.appSurfaces
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
@@ -90,7 +91,7 @@ fun VideoListTopAppBar(
         val allSelected = selectedCount == totalCount
         TopAppBar(
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                 actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -133,8 +134,8 @@ fun VideoListTopAppBar(
         Box(modifier = Modifier.fillMaxWidth()) {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar
                 ),
                 title = {
                     if (searchActive) {

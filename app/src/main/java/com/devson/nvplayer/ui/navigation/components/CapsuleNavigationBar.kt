@@ -587,7 +587,7 @@ fun CapsuleNavigationBar(
                                     item = item,
                                     isSelected = isSelected,
                                     isScrubbing = isDragging && isSelected,
-                                    liquidGlassEnabled = liquidGlassEnabled,
+                                    liquidGlassEnabled = effectiveLiquidGlass,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -632,25 +632,26 @@ private fun LiquidIndicatorPill(
         }
     }
 
-    val fallbackBrush = remember(isDark, dragFraction) {
+    val primaryTint = MaterialTheme.colorScheme.primary
+    val fallbackBrush = remember(isDark, dragFraction, primaryTint) {
         Brush.verticalGradient(
             colors = if (isDark) {
                 listOf(
-                    Color.White.copy(alpha = 0.24f + 0.08f * dragFraction),
-                    Color.White.copy(alpha = 0.10f + 0.05f * dragFraction)
+                    Color.White.copy(alpha = 0.22f + 0.08f * dragFraction),
+                    primaryTint.copy(alpha = 0.16f + 0.06f * dragFraction)
                 )
             } else {
                 listOf(
-                    Color.White.copy(alpha = 0.65f + 0.12f * dragFraction),
-                    Color.White.copy(alpha = 0.35f + 0.10f * dragFraction)
+                    primaryTint.copy(alpha = 0.16f + 0.06f * dragFraction),
+                    primaryTint.copy(alpha = 0.09f + 0.05f * dragFraction)
                 )
             }
         )
     }
 
     val solidPillColor = MaterialTheme.colorScheme.secondaryContainer
-    val solidPillBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-    val rimBrush = remember(isDark, dragFraction, liquidGlassEnabled, solidPillBorderColor) {
+    val solidPillBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+    val rimBrush = remember(isDark, dragFraction, liquidGlassEnabled, solidPillBorderColor, primaryTint) {
         if (!liquidGlassEnabled) {
             Brush.verticalGradient(listOf(solidPillBorderColor, solidPillBorderColor))
         } else {
@@ -658,12 +659,12 @@ private fun LiquidIndicatorPill(
                 colors = if (isDark) {
                     listOf(
                         Color.White.copy(alpha = 0.48f + 0.18f * dragFraction),
-                        Color.White.copy(alpha = 0.12f)
+                        primaryTint.copy(alpha = 0.24f)
                     )
                 } else {
                     listOf(
-                        Color.White.copy(alpha = 0.85f),
-                        Color.Black.copy(alpha = 0.08f)
+                        primaryTint.copy(alpha = 0.34f + 0.12f * dragFraction),
+                        primaryTint.copy(alpha = 0.14f)
                     )
                 }
             )
@@ -689,6 +690,11 @@ private fun LiquidIndicatorPill(
                     capsuleShader.setFloatUniform("dragFraction", dragFraction)
                     capsuleShader.setFloatUniform("isDark", if (isDark) 1f else 0f)
                     drawRect(brush = ShaderBrush(capsuleShader))
+                    drawRect(
+                        color = primaryTint.copy(
+                            alpha = if (isDark) (0.14f + 0.05f * dragFraction) else (0.15f + 0.06f * dragFraction)
+                        )
+                    )
                 } else {
                     drawRect(brush = fallbackBrush)
                 }

@@ -107,7 +107,7 @@ fun FolderPickerBottomSheet(
         if (breadcrumbs.isNotEmpty()) breadcrumbState.animateScrollToItem(breadcrumbs.lastIndex)
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,

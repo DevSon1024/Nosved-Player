@@ -51,7 +51,7 @@ fun SubtitleExtractionBottomSheet(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     LaunchedEffect(video) {
         viewModel.analyzeVideo(context, Uri.parse(video.uri))

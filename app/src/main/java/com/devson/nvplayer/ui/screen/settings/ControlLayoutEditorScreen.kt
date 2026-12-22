@@ -486,7 +486,7 @@ fun ControlLayoutEditorScreen(
     }
 
     if (showInfoSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         SmoothModalBottomSheet(
             onDismissRequest = { showInfoSheet = false },
             sheetState = sheetState

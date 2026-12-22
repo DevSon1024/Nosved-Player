@@ -274,7 +274,7 @@ fun NetworkStreamDialog(
 private fun NetworkStreamInfoSheet(
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
