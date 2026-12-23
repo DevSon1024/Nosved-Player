@@ -49,6 +49,7 @@ import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 import com.devson.nvplayer.ui.common.components.AnimatedNosvedLogo
 import com.devson.nvplayer.ui.screen.settings.SettingsSearchEntry
 import com.devson.nvplayer.ui.screen.settings.buildSettingsSearchIndex
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.viewmodel.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -204,15 +205,15 @@ fun SettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 scrollBehavior = scrollBehavior
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -575,7 +576,7 @@ fun SettingsGroupCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -667,7 +668,7 @@ private fun AppIdentityCard(
         modifier       = Modifier.fillMaxWidth(),
         shape          = RoundedCornerShape(20.dp),
         colors          = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -766,7 +767,7 @@ private fun SettingsSearchBar(
     Surface(
         modifier = modifier.height(50.dp),
         shape = RoundedCornerShape(25.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.appSurfaces.cardContainer,
         border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
@@ -848,7 +849,7 @@ private fun SettingsSearchResultRow(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {

@@ -56,7 +56,10 @@ import com.devson.nvplayer.ui.screen.settings.MpvConfigSettingsScreen
 import com.devson.nvplayer.feature.vault.api.VaultFeatureProvider
 import com.devson.nvplayer.ui.screen.library.LibraryHomeScreen
 import com.devson.nvplayer.ui.screen.library.SeriesDetailScreen
+import com.devson.nvplayer.ui.screen.playlists.PlaylistDetailScreen
+import com.devson.nvplayer.ui.screen.playlists.PlaylistsScreen
 import com.devson.nvplayer.viewmodel.LibraryViewModel
+import com.devson.nvplayer.viewmodel.PlaylistViewModel
 import com.devson.nvplayer.viewmodel.HomeViewModel
 import com.devson.nvplayer.viewmodel.WatchHistoryViewModel
 import com.devson.nvplayer.viewmodel.SettingsViewModel
@@ -84,6 +87,18 @@ import androidx.compose.animation.core.EaseInCubic
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.devson.nvplayer.ui.navigation.components.rememberFloatingNavScrollBehavior
+import com.devson.nvplayer.ui.theme.LocalMotionConfig
+import com.devson.nvplayer.ui.theme.LocalReducedMotion
+import com.devson.nvplayer.ui.theme.NavAnimationStyle
+import com.devson.nvplayer.ui.theme.appSurfaces
+import com.devson.nvplayer.ui.theme.rememberMotionConfig
 import com.devson.nvplayer.ui.screen.settings.ControlLayoutEditorScreen
 
 @Composable
@@ -117,6 +132,7 @@ fun AppNavigation(
             videoListViewModel = videoListViewModel
         )
     )
+    val playlistViewModel: PlaylistViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 
     val vaultFeatureEntry = remember { VaultFeatureProvider.get() }
 
@@ -139,6 +155,13 @@ fun AppNavigation(
     }
     val showBottomBar = currentRoute in topLevelRoutes && !isSelectionActive
     val isLiquidGlassEnabled by settingsViewModel.isLiquidGlassEnabled.collectAsStateWithLifecycle()
+    val navAnimationStyle by settingsViewModel.navAnimationStyle.collectAsStateWithLifecycle()
+    val autoHideNavBarOnScroll by settingsViewModel.autoHideNavBarOnScroll.collectAsStateWithLifecycle()
+    val motionConfig = rememberMotionConfig(
+        navAnimationStyle = navAnimationStyle,
+        requestedBlur = isLiquidGlassEnabled
+    )
+    val navScrollBehavior = rememberFloatingNavScrollBehavior(enabled = autoHideNavBarOnScroll)
 
     fun navigateToPlayer(video: Video, queue: List<Video>, initialPositionMs: Long = 0L) {
         PerfTracer.markVideoClick(video.uri)
@@ -249,9 +272,14 @@ fun AppNavigation(
     val backdropLayer = rememberGraphicsLayer()
     var containerOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
 
+    CompositionLocalProvider(
+        LocalMotionConfig provides motionConfig,
+        LocalReducedMotion provides motionConfig.reducedMotion
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.appSurfaces.pageBackground)
             .onGloballyPositioned { coords ->
                 containerOffsetInRoot = coords.positionInRoot()
             }
@@ -259,8 +287,9 @@ fun AppNavigation(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .nestedScroll(navScrollBehavior.nestedScrollConnection)
                 .then(
-                    if (showBottomBar && isLiquidGlassEnabled) {
+                    if (showBottomBar && motionConfig.enableBlurEffects) {
                         Modifier.drawWithContent {
                             backdropLayer.record {
                                 this@drawWithContent.drawContent()
@@ -272,89 +301,123 @@ fun AppNavigation(
                     }
                 )
         ) {
+            val reducedMotion = motionConfig.reducedMotion
+            val activeNavStyle = motionConfig.navAnimationStyle
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.appSurfaces.pageBackground),
                 enterTransition = {
-                    val initialRoute = initialState.destination.route
-                    val targetRoute = targetState.destination.route
-                    val initialIndex = topLevelOrder.indexOf(initialRoute)
-                    val targetIndex = topLevelOrder.indexOf(targetRoute)
-                    val towards = if (initialIndex != -1 && targetIndex != -1) {
-                        if (targetIndex > initialIndex) {
-                            AnimatedContentTransitionScope.SlideDirection.Left
-                        } else {
-                            AnimatedContentTransitionScope.SlideDirection.Right
+                    if (reducedMotion) {
+                        fadeIn(animationSpec = NosvedMotion.effectsOrReduced(true))
+                    } else when (activeNavStyle) {
+                        NavAnimationStyle.EXPRESSIVE -> {
+                            val initialIndex = topLevelOrder.indexOf(initialState.destination.route)
+                            val targetIndex = topLevelOrder.indexOf(targetState.destination.route)
+                            val towards = if (initialIndex != -1 && targetIndex != -1 && targetIndex < initialIndex) {
+                                AnimatedContentTransitionScope.SlideDirection.Right
+                            } else {
+                                AnimatedContentTransitionScope.SlideDirection.Left
+                            }
+                            slideIntoContainer(towards = towards, animationSpec = NosvedMotion.spatialDefault(), initialOffset = { it / 8 }) +
+                                scaleIn(initialScale = 0.96f, animationSpec = NosvedMotion.spatialDefault()) +
+                                fadeIn(animationSpec = NosvedMotion.effectsDefault())
                         }
-                    } else {
-                        AnimatedContentTransitionScope.SlideDirection.Left
+                        NavAnimationStyle.PEEK -> {
+                            slideIntoContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                                animationSpec = NosvedMotion.spatialDefault(),
+                                initialOffset = { it }
+                            ) + fadeIn(animationSpec = NosvedMotion.effectsFast())
+                        }
+                        NavAnimationStyle.SOFT_FADE -> {
+                            scaleIn(initialScale = 0.985f, animationSpec = NosvedMotion.spatialDefault()) +
+                                fadeIn(animationSpec = NosvedMotion.effectsDefault())
+                        }
                     }
-                    slideIntoContainer(
-                        towards = towards,
-                        animationSpec = NosvedMotion.emphasizedEnterSpec(NosvedMotion.DURATION_MEDIUM_3),
-                        initialOffset = { it / 6 }
-                    ) + fadeIn(animationSpec = NosvedMotion.standardEnterSpec(NosvedMotion.DURATION_MEDIUM_1))
                 },
                 exitTransition = {
-                    val initialRoute = initialState.destination.route
-                    val targetRoute = targetState.destination.route
-                    val initialIndex = topLevelOrder.indexOf(initialRoute)
-                    val targetIndex = topLevelOrder.indexOf(targetRoute)
-                    val towards = if (initialIndex != -1 && targetIndex != -1) {
-                        if (targetIndex > initialIndex) {
-                            AnimatedContentTransitionScope.SlideDirection.Left
-                        } else {
-                            AnimatedContentTransitionScope.SlideDirection.Right
+                    if (reducedMotion) {
+                        fadeOut(animationSpec = NosvedMotion.effectsOrReduced(true))
+                    } else when (activeNavStyle) {
+                        NavAnimationStyle.EXPRESSIVE -> {
+                            val initialIndex = topLevelOrder.indexOf(initialState.destination.route)
+                            val targetIndex = topLevelOrder.indexOf(targetState.destination.route)
+                            val towards = if (initialIndex != -1 && targetIndex != -1 && targetIndex < initialIndex) {
+                                AnimatedContentTransitionScope.SlideDirection.Right
+                            } else {
+                                AnimatedContentTransitionScope.SlideDirection.Left
+                            }
+                            slideOutOfContainer(towards = towards, animationSpec = NosvedMotion.spatialDefault(), targetOffset = { it / 10 }) +
+                                scaleOut(targetScale = 0.96f, animationSpec = NosvedMotion.spatialDefault()) +
+                                fadeOut(animationSpec = NosvedMotion.effectsFast())
                         }
-                    } else {
-                        AnimatedContentTransitionScope.SlideDirection.Left
+                        NavAnimationStyle.PEEK -> {
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                                animationSpec = NosvedMotion.spatialDefault(),
+                                targetOffset = { it / 5 }
+                            ) + scaleOut(targetScale = 0.94f, animationSpec = NosvedMotion.spatialDefault()) +
+                                fadeOut(animationSpec = NosvedMotion.effectsDefault())
+                        }
+                        NavAnimationStyle.SOFT_FADE -> {
+                            scaleOut(targetScale = 0.985f, animationSpec = NosvedMotion.spatialDefault()) +
+                                fadeOut(animationSpec = NosvedMotion.effectsFast())
+                        }
                     }
-                    slideOutOfContainer(
-                        towards = towards,
-                        animationSpec = NosvedMotion.emphasizedExitSpec(NosvedMotion.DURATION_SHORT_4),
-                        targetOffset = { it / 6 }
-                    ) + fadeOut(animationSpec = NosvedMotion.standardExitSpec(NosvedMotion.DURATION_SHORT_3))
                 },
                 popEnterTransition = {
-                    val initialRoute = initialState.destination.route
-                    val targetRoute = targetState.destination.route
-                    val initialIndex = topLevelOrder.indexOf(initialRoute)
-                    val targetIndex = topLevelOrder.indexOf(targetRoute)
-                    val towards = if (initialIndex != -1 && targetIndex != -1) {
-                        if (targetIndex > initialIndex) {
-                            AnimatedContentTransitionScope.SlideDirection.Left
-                        } else {
-                            AnimatedContentTransitionScope.SlideDirection.Right
+                    if (reducedMotion) {
+                        fadeIn(animationSpec = NosvedMotion.effectsOrReduced(true))
+                    } else when (activeNavStyle) {
+                        NavAnimationStyle.EXPRESSIVE -> {
+                            slideIntoContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                                animationSpec = NosvedMotion.spatialDefault(),
+                                initialOffset = { it / 8 }
+                            ) + scaleIn(initialScale = 0.96f, animationSpec = NosvedMotion.spatialDefault()) +
+                                fadeIn(animationSpec = NosvedMotion.effectsDefault())
                         }
-                    } else {
-                        AnimatedContentTransitionScope.SlideDirection.Right
+                        NavAnimationStyle.PEEK -> {
+                            slideIntoContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                                animationSpec = NosvedMotion.spatialDefault(),
+                                initialOffset = { it / 5 }
+                            ) + scaleIn(initialScale = 0.94f, animationSpec = NosvedMotion.spatialDefault()) +
+                                fadeIn(animationSpec = NosvedMotion.effectsDefault())
+                        }
+                        NavAnimationStyle.SOFT_FADE -> {
+                            scaleIn(initialScale = 0.985f, animationSpec = NosvedMotion.spatialDefault()) +
+                                fadeIn(animationSpec = NosvedMotion.effectsDefault())
+                        }
                     }
-                    slideIntoContainer(
-                        towards = towards,
-                        animationSpec = NosvedMotion.emphasizedEnterSpec(NosvedMotion.DURATION_MEDIUM_3),
-                        initialOffset = { it / 6 }
-                    ) + fadeIn(animationSpec = NosvedMotion.standardEnterSpec(NosvedMotion.DURATION_MEDIUM_1))
                 },
                 popExitTransition = {
-                    val initialRoute = initialState.destination.route
-                    val targetRoute = targetState.destination.route
-                    val initialIndex = topLevelOrder.indexOf(initialRoute)
-                    val targetIndex = topLevelOrder.indexOf(targetRoute)
-                    val towards = if (initialIndex != -1 && targetIndex != -1) {
-                        if (targetIndex > initialIndex) {
-                            AnimatedContentTransitionScope.SlideDirection.Left
-                        } else {
-                            AnimatedContentTransitionScope.SlideDirection.Right
+                    if (reducedMotion) {
+                        fadeOut(animationSpec = NosvedMotion.effectsOrReduced(true))
+                    } else when (activeNavStyle) {
+                        NavAnimationStyle.EXPRESSIVE -> {
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                                animationSpec = NosvedMotion.spatialDefault(),
+                                targetOffset = { it / 10 }
+                            ) + scaleOut(targetScale = 0.96f, animationSpec = NosvedMotion.spatialDefault()) +
+                                fadeOut(animationSpec = NosvedMotion.effectsFast())
                         }
-                    } else {
-                        AnimatedContentTransitionScope.SlideDirection.Right
+                        NavAnimationStyle.PEEK -> {
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                                animationSpec = NosvedMotion.spatialDefault(),
+                                targetOffset = { it }
+                            ) + fadeOut(animationSpec = NosvedMotion.effectsFast())
+                        }
+                        NavAnimationStyle.SOFT_FADE -> {
+                            scaleOut(targetScale = 0.985f, animationSpec = NosvedMotion.spatialDefault()) +
+                                fadeOut(animationSpec = NosvedMotion.effectsFast())
+                        }
                     }
-                    slideOutOfContainer(
-                        towards = towards,
-                        animationSpec = NosvedMotion.emphasizedExitSpec(NosvedMotion.DURATION_SHORT_4),
-                        targetOffset = { it / 6 }
-                    ) + fadeOut(animationSpec = NosvedMotion.standardExitSpec(NosvedMotion.DURATION_SHORT_3))
                 }
             ) {
         composable("network_history") {
@@ -428,6 +491,7 @@ fun AppNavigation(
                 },
                 viewModel = videoListViewModel,
                 homeViewModel = homeViewModel,
+                playlistViewModel = playlistViewModel,
                 onNavigateToVault = {
                     navigateToTopLevel("vault")
                 },
@@ -820,6 +884,7 @@ fun AppNavigation(
         composable("library") {
             LibraryHomeScreen(
                 viewModel = libraryViewModel,
+                playlistViewModel = playlistViewModel,
                 onMediaClick = { item ->
                     PerfTracer.markVideoClick("library_home")
                     val allCandidateVideos = videoListViewModel.rawVideosFlat.value.ifEmpty { videoListViewModel.videosFlat.value }
@@ -870,7 +935,43 @@ fun AppNavigation(
                     navController.navigate("streak") {
                         launchSingleTop = true
                     }
+                },
+                onNavigateToPlaylists = {
+                    navController.navigate("playlists") {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToPlaylistDetail = { playlistId ->
+                    navController.navigate("playlist_detail/$playlistId") {
+                        launchSingleTop = true
+                    }
                 }
+            )
+        }
+
+        composable("playlists") {
+            PlaylistsScreen(
+                playlistViewModel = playlistViewModel,
+                allVideosFlow = videoListViewModel.videosFlat,
+                onPlaylistClick = { playlistId ->
+                    navController.navigate("playlist_detail/$playlistId") {
+                        launchSingleTop = true
+                    }
+                },
+                onBack = safePopBackStack
+            )
+        }
+
+        composable(
+            route = "playlist_detail/{playlistId}",
+            arguments = listOf(navArgument("playlistId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val playlistId = backStackEntry.arguments?.getLong("playlistId") ?: 0L
+            PlaylistDetailScreen(
+                playlistId = playlistId,
+                playlistViewModel = playlistViewModel,
+                allVideosFlow = videoListViewModel.videosFlat,
+                onBack = safePopBackStack
             )
         }
 
@@ -1019,13 +1120,22 @@ fun AppNavigation(
         CapsuleNavigationBar(
             visible = showBottomBar,
             currentRoute = currentRoute,
-            onNavigate = { route -> navigateToTopLevel(route) },
-            onTabReselect = { route -> navigateToTopLevel(route) },
+            onNavigate = { route ->
+                navScrollBehavior.expand()
+                navigateToTopLevel(route)
+            },
+            onTabReselect = { route ->
+                navScrollBehavior.expand()
+                navigateToTopLevel(route)
+            },
             liquidGlassEnabled = isLiquidGlassEnabled,
-            backdropLayer = if (isLiquidGlassEnabled) backdropLayer else null,
+            backdropLayer = if (motionConfig.enableBlurEffects) backdropLayer else null,
             containerOffsetInRoot = containerOffsetInRoot,
+            scrollBehavior = navScrollBehavior,
+            autoHideOnScroll = autoHideNavBarOnScroll,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
+    }
     }
 }
 

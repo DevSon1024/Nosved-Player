@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.settings
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -106,15 +107,15 @@ fun PermissionsSettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 scrollBehavior = scrollBehavior
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -140,7 +141,7 @@ fun PermissionsSettingsScreen(
                         ),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        containerColor = MaterialTheme.appSurfaces.cardContainer
                     )
                 ) {
                     Row(
@@ -188,7 +189,7 @@ fun PermissionsSettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        containerColor = MaterialTheme.appSurfaces.cardContainer
                     )
                 ) {
                     Column(
@@ -334,7 +335,7 @@ fun PermissionsSettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        containerColor = MaterialTheme.appSurfaces.cardContainer
                     )
                 ) {
                     Column(
@@ -349,7 +350,7 @@ fun PermissionsSettingsScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                    .background(MaterialTheme.appSurfaces.nestedContainer),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(

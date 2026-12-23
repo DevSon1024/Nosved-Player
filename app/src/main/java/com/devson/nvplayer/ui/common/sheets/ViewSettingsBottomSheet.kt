@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.common.sheets
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -80,7 +81,7 @@ fun ViewSettingsBottomSheet(
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.appSurfaces.cardContainer,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) { dismissWithAnimation ->
         Column(
@@ -237,7 +238,7 @@ fun ViewSettingsBottomSheet(
 
             // Section 3: Expandable Metadata Fields Dropdown
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.appSurfaces.cardContainer),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -321,7 +322,7 @@ fun ViewSettingsBottomSheet(
 
             // Section 4: Expandable Advanced Options Dropdown
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.appSurfaces.cardContainer),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {

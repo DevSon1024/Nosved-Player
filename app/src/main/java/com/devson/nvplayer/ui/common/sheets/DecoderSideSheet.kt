@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.common.sheets
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
@@ -94,7 +95,7 @@ fun DecoderSideSheet(
                         shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)
                     ),
                 shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                color = MaterialTheme.appSurfaces.cardContainer.copy(alpha = 0.96f),
                 tonalElevation = 8.dp
             ) {
                 Column(
@@ -146,7 +147,7 @@ fun DecoderSideSheet(
                         IconButton(
                             onClick = onDismiss,
                             colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                containerColor = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.5f)
                             )
                         ) {
                             Icon(
@@ -232,7 +233,7 @@ fun DecoderSideSheet(
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
                                                 Surface(
-                                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.appSurfaces.nestedContainer,
                                                     contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                                     shape = RoundedCornerShape(6.dp)
                                                 ) {

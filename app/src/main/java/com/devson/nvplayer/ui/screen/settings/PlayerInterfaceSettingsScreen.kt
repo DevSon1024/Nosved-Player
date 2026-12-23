@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.settings
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import com.devson.nvplayer.ui.common.components.NosvedSwitch
@@ -78,15 +79,15 @@ fun PlayerInterfaceSettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 scrollBehavior = scrollBehavior
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -270,7 +271,7 @@ fun PlayerInterfaceSettingsScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                            containerColor = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.4f)
                         ),
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))

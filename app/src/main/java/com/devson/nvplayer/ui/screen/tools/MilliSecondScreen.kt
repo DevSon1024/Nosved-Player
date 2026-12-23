@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screens.settings
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -109,10 +110,10 @@ fun MilliSecondScreen(onBack: () -> Unit) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.appSurfaces.pageBackground)
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { padding ->
         Column(
             modifier = Modifier
@@ -130,7 +131,7 @@ fun MilliSecondScreen(onBack: () -> Unit) {
                 Text("Live Current Time", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = MaterialTheme.appSurfaces.nestedContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -195,7 +196,7 @@ fun MilliSecondScreen(onBack: () -> Unit) {
                 Surface(
                     onClick = { showDatePicker.value = true },
                     shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = MaterialTheme.appSurfaces.nestedContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(16.dp)) {

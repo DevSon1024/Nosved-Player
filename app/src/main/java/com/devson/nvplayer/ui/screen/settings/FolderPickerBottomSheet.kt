@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.settings
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.activity.compose.BackHandler
 import android.os.Environment
 import androidx.compose.animation.AnimatedContent
@@ -106,7 +107,7 @@ fun FolderPickerBottomSheet(
         if (breadcrumbs.isNotEmpty()) breadcrumbState.animateScrollToItem(breadcrumbs.lastIndex)
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -187,7 +188,7 @@ fun FolderPickerBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    containerColor = MaterialTheme.appSurfaces.cardContainer,
                     edgePadding = 0.dp,
                     divider = {}
                 ) {
@@ -348,7 +349,7 @@ fun FolderPickerBottomSheet(
             //  Select action bar 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.appSurfaces.cardContainer,
                 tonalElevation = 4.dp
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -430,7 +431,7 @@ private fun PickerFolderRow(
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         )
     ) {
         Row(

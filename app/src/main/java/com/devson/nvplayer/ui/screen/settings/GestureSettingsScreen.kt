@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.settings
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.Intent
 import android.net.Uri
 import com.devson.nvplayer.ui.common.components.NosvedSwitch
@@ -94,15 +95,15 @@ fun GestureSettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 scrollBehavior = scrollBehavior
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { padding ->
         Column(
             modifier = Modifier

@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devson.nvplayer.data.database.WatchHistoryEntity
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.viewmodel.HomeViewModel
 import kotlinx.coroutines.launch
 
@@ -51,7 +52,7 @@ fun NetworkHistoryScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.appSurfaces.pageBackground,
         topBar = {
             TopAppBar(
                 title = { Text("Stream History", fontWeight = FontWeight.Bold) },
@@ -79,7 +80,8 @@ fun NetworkHistoryScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
                     actionIconContentColor = MaterialTheme.colorScheme.onBackground
@@ -228,7 +230,7 @@ fun NetworkHistoryItem(
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         ),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier

@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.tools
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -75,11 +76,11 @@ fun SubtitleExtractionScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.appSurfaces.pageBackground
                 )
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -263,7 +264,7 @@ private fun ReadyStateContent(
         // Video Metadata Header Card
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = MaterialTheme.appSurfaces.cardContainer,
             tonalElevation = 1.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -315,7 +316,7 @@ private fun ReadyStateContent(
                             Text("${state.tracks.size} tracks found")
                         },
                         colors = AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            containerColor = MaterialTheme.appSurfaces.cardContainer
                         )
                     )
 
@@ -422,7 +423,7 @@ private fun SubtitleTrackCard(
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 1.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -439,7 +440,7 @@ private fun SubtitleTrackCard(
                 color = if (track.isExtractable) {
                     MaterialTheme.colorScheme.primaryContainer
                 } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
+                    MaterialTheme.appSurfaces.nestedContainer
                 },
                 modifier = Modifier.size(48.dp)
             ) {
@@ -575,7 +576,7 @@ private fun ExtractingStateContent(
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = MaterialTheme.appSurfaces.cardContainer,
             tonalElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -595,7 +596,7 @@ private fun ExtractingStateContent(
                         .fillMaxWidth()
                         .height(6.dp),
                     color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    trackColor = MaterialTheme.appSurfaces.nestedContainer
                 )
 
                 Text(
@@ -660,7 +661,7 @@ private fun SuccessDialog(
 
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    color = MaterialTheme.appSurfaces.nestedContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(

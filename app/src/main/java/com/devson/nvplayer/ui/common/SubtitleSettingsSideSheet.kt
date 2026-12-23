@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.common
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import com.devson.nvplayer.ui.common.components.NosvedSwitch
@@ -129,7 +130,7 @@ fun SubtitleSettingsSideSheet(
                         shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)
                     ),
                 shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                color = MaterialTheme.appSurfaces.cardContainer.copy(alpha = 0.96f),
                 tonalElevation = 8.dp
             ) {
                 Column(
@@ -183,7 +184,7 @@ fun SubtitleSettingsSideSheet(
                         IconButton(
                             onClick = onDismiss,
                             colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                containerColor = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.5f)
                             )
                         ) {
                             Icon(
@@ -348,7 +349,7 @@ private fun TracksTab(
         if (subtitleTracks.isEmpty()) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                color = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.3f),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Box(
@@ -798,7 +799,7 @@ private fun SubtitleLivePreviewCard(playbackSettings: PlaybackSettings) {
             }
 
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                color = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.4f),
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 shape = RoundedCornerShape(4.dp),
                 modifier = Modifier
@@ -860,7 +861,7 @@ private fun SyncTab(
                     }
 
                     Surface(
-                        color = if (playbackSettings.subtitleDelayMs != 0L) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (playbackSettings.subtitleDelayMs != 0L) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.appSurfaces.nestedContainer,
                         contentColor = if (playbackSettings.subtitleDelayMs != 0L) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                         shape = RoundedCornerShape(8.dp)
                     ) {
@@ -912,7 +913,7 @@ private fun SyncTab(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .background(MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.6f))
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.SettingsBackupRestore,
@@ -1076,7 +1077,7 @@ private fun ToggleCardRow(
                 modifier = Modifier.weight(1f)
             ) {
                 Surface(
-                    color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.appSurfaces.nestedContainer,
                     contentColor = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.size(36.dp)
@@ -1132,7 +1133,7 @@ private fun LongPressStepButton(
             .clip(CircleShape)
             .background(
                 if (isPressed) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                else MaterialTheme.colorScheme.surfaceContainerHigh
+                else MaterialTheme.appSurfaces.cardContainer
             )
             .repeatingClickable(
                 initialDelayMillis = 500,
@@ -1166,7 +1167,7 @@ private fun LongPressTextButton(
             .clip(RoundedCornerShape(10.dp))
             .background(
                 if (isPressed) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                else MaterialTheme.colorScheme.surfaceContainerHigh
+                else MaterialTheme.appSurfaces.cardContainer
             )
             .repeatingClickable(
                 interactionSource = interactionSource,

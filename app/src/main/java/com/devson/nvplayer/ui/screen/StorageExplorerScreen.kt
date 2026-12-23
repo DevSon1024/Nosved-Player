@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.activity.compose.BackHandler
 import android.content.ContentValues
 import android.content.Context
@@ -278,11 +279,11 @@ fun StorageExplorerScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.appSurfaces.pageBackground
                 )
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.appSurfaces.pageBackground,
         bottomBar = {
             if (operationType != "SELECT_FILE") {
                 Column(
@@ -421,7 +422,7 @@ fun StorageExplorerScreen(
                     ScrollableTabRow(
                         selectedTabIndex = availableStorages.indexOfFirst { it.id == selectedStorage?.id }.coerceAtLeast(0),
                         modifier = Modifier.fillMaxWidth(),
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        containerColor = MaterialTheme.appSurfaces.cardContainer,
                         edgePadding = 16.dp,
                         divider = {}
                     ) {

@@ -9,7 +9,9 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -51,15 +53,19 @@ fun NosvedPlayerTheme(
         baseColorScheme.copy(
             background = Color.Black,
             surface = Color.Black,
-            surfaceVariant = Color.Black,
+            surfaceVariant = Color(0xFF101012),
             surfaceContainerLowest = Color.Black,
-            surfaceContainerLow = Color.Black,
-            surfaceContainer = Color(0xFF0A0A0A),
-            surfaceContainerHigh = Color(0xFF111111),
-            surfaceContainerHighest = Color(0xFF181818)
+            surfaceContainerLow = Color(0xFF101012),
+            surfaceContainer = Color(0xFF17171B),
+            surfaceContainerHigh = Color(0xFF1E1E24),
+            surfaceContainerHighest = Color(0xFF26262E)
         )
     } else {
         baseColorScheme
+    }
+
+    val appSurfaces = remember(colorScheme) {
+        resolveAppSurfaceTokens(colorScheme)
     }
 
     val view = LocalView.current
@@ -80,13 +86,15 @@ fun NosvedPlayerTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme  = colorScheme,
-        motionScheme = NosvedMotionScheme,
-        typography   = Typography,
-        shapes       = NosvedShapes,
-        content      = content
-    )
+    CompositionLocalProvider(LocalAppSurfaceTokens provides appSurfaces) {
+        MaterialTheme(
+            colorScheme  = colorScheme,
+            motionScheme = NosvedMotionScheme,
+            typography   = Typography,
+            shapes       = NosvedShapes,
+            content      = content
+        )
+    }
 }
 
 @Composable

@@ -171,6 +171,8 @@ class PlayerViewModel(
     val queueList: StateFlow<List<Video>> = queueHistoryController.queueList
     val isQueueVisible: StateFlow<Boolean> = queueHistoryController.isQueueVisible
     val currentVideoId: StateFlow<String?> = queueHistoryController.currentVideoId
+    val activePlaylistId: StateFlow<Long?> = queueHistoryController.activePlaylistId
+    val activePlaylistName: StateFlow<String?> = queueHistoryController.activePlaylistName
 
     init {
         viewModelScope.launch {
@@ -212,6 +214,9 @@ class PlayerViewModel(
     fun setQueue(queue: List<Video>) = queueHistoryController.setQueue(queue)
 
     fun setQueueVisible(visible: Boolean) = queueHistoryController.setQueueVisible(visible)
+
+    fun setPlaylistContext(playlistId: Long?, playlistName: String?) =
+        queueHistoryController.setPlaylistContext(playlistId, playlistName)
 
     fun selectQueueVideo(video: Video) {
         changeVideo(Uri.parse(video.uri))

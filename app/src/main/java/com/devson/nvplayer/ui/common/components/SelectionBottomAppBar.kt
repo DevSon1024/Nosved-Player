@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,6 +63,8 @@ import androidx.compose.ui.unit.sp
 import com.devson.nvplayer.domain.model.Video
 import com.devson.nvplayer.domain.model.VideoFolder
 import com.devson.nvplayer.domain.model.ViewSettings
+import com.devson.nvplayer.ui.theme.LocalMotionConfig
+import com.devson.nvplayer.ui.theme.appSurfaces
 
 @Composable
 fun SelectionBottomAppBar(
@@ -83,11 +88,13 @@ fun SelectionBottomAppBar(
         selectedFolders.sumOf { folder -> (videosByFolder[folder] ?: emptyList()).size }
     }
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val motionConfig = LocalMotionConfig.current
+    val effectiveLiquidGlass = liquidGlassEnabled && motionConfig.enableBlurEffects
     var pillOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
     var pillSizePx by remember { mutableStateOf(IntSize.Zero) }
     val barBorderBrush = rememberLiquidGlassBorderBrush(
         isDark = isDark,
-        liquidGlassEnabled = liquidGlassEnabled
+        liquidGlassEnabled = effectiveLiquidGlass
     )
 
     if (showShareWarningDialog) {
@@ -165,18 +172,23 @@ fun SelectionBottomAppBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
+                .navigationBarsPadding()
+                .padding(bottom = 12.dp, start = 16.dp, end = 16.dp),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (effectiveLiquidGlass) Color.Transparent else MaterialTheme.appSurfaces.navChromeContainer.copy(alpha = 0.94f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, barBorderBrush),
-                tonalElevation = if (liquidGlassEnabled) 0.dp else 6.dp,
-                shadowElevation = if (liquidGlassEnabled) 12.dp else 10.dp,
+                border = BorderStroke(
+                    1.dp,
+                    if (effectiveLiquidGlass) barBorderBrush else SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
+                ),
+                tonalElevation = if (effectiveLiquidGlass) 0.dp else 6.dp,
+                shadowElevation = if (effectiveLiquidGlass) 12.dp else 10.dp,
                 modifier = Modifier
-                    .wrapContentWidth()
+                    .widthIn(max = 360.dp)
+                    .fillMaxWidth()
                     .onGloballyPositioned { coords ->
                         pillOffsetInRoot = coords.positionInRoot()
                         pillSizePx = coords.size
@@ -184,11 +196,11 @@ fun SelectionBottomAppBar(
             ) {
                 Box(
                     modifier = Modifier
-                        .wrapContentWidth()
+                        .fillMaxWidth()
                         .clip(CircleShape)
                 ) {
                     LiquidGlassBarBackground(
-                        liquidGlassEnabled = liquidGlassEnabled,
+                        liquidGlassEnabled = effectiveLiquidGlass,
                         isDark = isDark,
                         backdropLayer = backdropLayer,
                         pillOffsetInRoot = pillOffsetInRoot,
@@ -198,14 +210,16 @@ fun SelectionBottomAppBar(
 
                     Row(
                         modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
                             .animateContentSize(
                                 animationSpec = spring(
                                     dampingRatio = 0.55f,
                                     stiffness = Spring.StiffnessLow
                                 )
                             )
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Move

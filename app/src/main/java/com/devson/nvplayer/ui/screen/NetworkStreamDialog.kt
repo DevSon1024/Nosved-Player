@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
@@ -273,12 +274,12 @@ fun NetworkStreamDialog(
 private fun NetworkStreamInfoSheet(
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.appSurfaces.cardContainer,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) { dismissWithAnimation ->
         Column(

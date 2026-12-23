@@ -64,6 +64,7 @@ import com.devson.nvplayer.ui.screen.videolist.components.video.VideoThumbnail
 import com.devson.nvplayer.ui.screens.videolist.components.selection.SelectionCheckmarkOverlay
 import com.devson.nvplayer.util.formatDate
 import com.devson.nvplayer.util.formatSize
+import com.devson.nvplayer.ui.theme.appSurfaces
 
 private val FolderListItemCardShape = RoundedCornerShape(20.dp)
 private val NewBadgeShape = RoundedCornerShape(20.dp)
@@ -86,7 +87,7 @@ fun NewCountBadge(
     val borderColor = if (isSelected) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
+        MaterialTheme.appSurfaces.cardContainer
     }
     Surface(
         modifier = modifier,
@@ -196,7 +197,7 @@ fun FolderListItem(
             settings.newVideoDaysThreshold
         ) is VideoWatchState.New }
     }
-    val normalBg = MaterialTheme.colorScheme.surfaceContainerLow
+    val normalBg = MaterialTheme.appSurfaces.cardContainer
     val bgColor by animateColorAsState(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.primaryContainer
@@ -210,7 +211,7 @@ fun FolderListItem(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.primary
             isRecentlyPlayed -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+            else -> Color.Transparent
         },
         animationSpec = tween(180),
         label = "folderListBorder"
@@ -225,9 +226,14 @@ fun FolderListItem(
         shape     = FolderListItemCardShape,
         colors    = CardDefaults.cardColors(containerColor = bgColor),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = if (isSelected) 0.dp else 0.5.dp
+            defaultElevation = 0.dp,
+            pressedElevation = 0.dp
         ),
-        border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor)
+        border = if (isSelected || isRecentlyPlayed) {
+            BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor)
+        } else {
+            null
+        }
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -362,7 +368,7 @@ private fun FolderMetaChip(text: String, isPrimary: Boolean) {
     val bgColor   = if (isPrimary)
         MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f)
     else
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+        MaterialTheme.appSurfaces.nestedContainer
  
     val textColor = if (isPrimary)
         MaterialTheme.colorScheme.onSecondaryContainer

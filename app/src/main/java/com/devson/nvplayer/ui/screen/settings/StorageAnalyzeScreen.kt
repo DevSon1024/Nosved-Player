@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.screen.settings
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
@@ -120,14 +121,14 @@ fun StorageAnalyzeScreen(
                 },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 )
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { padding ->
         if (isLoading) {
             Box(
@@ -258,7 +259,7 @@ private fun SectionHeaderWithDropdown(
                     .clip(RoundedCornerShape(10.dp))
                     .clickable { expanded = true },
                 shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = MaterialTheme.appSurfaces.cardContainer,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             ) {
                 Row(
@@ -320,7 +321,7 @@ private fun StorageOverviewCard(storageInfo: ExactStorageInfo) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 3.dp
     ) {
         Column(
@@ -388,7 +389,7 @@ private fun StorageOverviewCard(storageInfo: ExactStorageInfo) {
                         .height(10.dp)
                         .clip(RoundedCornerShape(5.dp)),
                     color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    trackColor = MaterialTheme.appSurfaces.nestedContainer
                 )
 
                 Row(
@@ -485,7 +486,7 @@ private fun ExactUnitsCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 2.dp
     ) {
         Column(
@@ -528,7 +529,7 @@ private fun VideoFootprintCard(storageInfo: ExactStorageInfo) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 2.dp
     ) {
         Column(
@@ -563,7 +564,7 @@ private fun FolderStorageRowCard(folder: FolderStorageItem) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 1.dp
     ) {
         Row(
@@ -607,7 +608,7 @@ private fun FolderStorageRowCard(folder: FolderStorageItem) {
 
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest
+                color = MaterialTheme.appSurfaces.nestedContainer
             ) {
                 Text(
                     text = "${String.format(Locale.US, "%.1f", folder.percentageOfVideos)}%",
@@ -632,7 +633,7 @@ private fun LargestVideoItemCard(
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 1.dp
     ) {
         Row(
@@ -653,7 +654,7 @@ private fun LargestVideoItemCard(
                 modifier = Modifier
                     .size(width = 88.dp, height = 58.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .background(MaterialTheme.appSurfaces.nestedContainer)
             ) {
                 AsyncImage(
                     model = imageRequest,
@@ -718,7 +719,7 @@ private fun RecycleBinShortcutCard(onClick: () -> Unit) {
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.appSurfaces.cardContainer,
         tonalElevation = 1.dp
     ) {
         Row(

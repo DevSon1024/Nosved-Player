@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.common.sheets
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -86,7 +87,7 @@ fun PlayerInfoSideSheet(
                         shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)
                     ),
                 shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.appSurfaces.cardContainer,
                 tonalElevation = 6.dp
             ) {
                 Column(

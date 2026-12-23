@@ -24,6 +24,7 @@ import com.devson.nvplayer.data.media.MediaStoreHelper
 import com.devson.nvplayer.data.repository.VideoRepository
 import com.devson.nvplayer.ui.navigation.AppNavigation
 import com.devson.nvplayer.ui.theme.NosvedPlayerTheme
+import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.viewmodel.HomeViewModel
 import com.devson.nvplayer.viewmodel.SettingsViewModel
 import com.devson.nvplayer.viewmodel.VideoListViewModel
@@ -36,6 +37,7 @@ import kotlinx.coroutines.launch
 import android.net.Uri
 import com.devson.nvplayer.data.repository.PlaybackSettingsRepository
 import com.devson.nvplayer.data.repository.ViewSettingsRepository
+import com.devson.nvplayer.util.IntentUriSanitizer
 import com.devson.nvplayer.util.PerfTracer
 import com.devson.nvplayer.util.StreamUrlValidator
 
@@ -115,6 +117,10 @@ class MainActivity : FragmentActivity() {
             }
         }
 
+        if (uri != null && !IntentUriSanitizer.isSafeIncomingUri(this, uri)) {
+            uri = null
+        }
+
         if (uri != null) {
             intent.putExtra("DEEP_LINK_CONSUMED", true)
         }
@@ -184,7 +190,7 @@ class MainActivity : FragmentActivity() {
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.background
+                    color = androidx.compose.material3.MaterialTheme.appSurfaces.pageBackground
                 ) {
                     AppNavigation(
                         homeViewModel = homeViewModel,

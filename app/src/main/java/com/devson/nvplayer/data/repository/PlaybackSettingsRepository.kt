@@ -51,6 +51,15 @@ class PlaybackSettingsRepository(context: Context) {
             "is_liquid_glass_enabled" -> {
                 _isLiquidGlassEnabledFlow.value = prefs.getBoolean("is_liquid_glass_enabled", true)
             }
+            "nav_animation_style" -> {
+                _navAnimationStyleFlow.value = prefs.getString("nav_animation_style", "EXPRESSIVE") ?: "EXPRESSIVE"
+            }
+            "swipe_between_main_tabs" -> {
+                _swipeBetweenMainTabsFlow.value = prefs.getBoolean("swipe_between_main_tabs", true)
+            }
+            "auto_hide_nav_bar_on_scroll" -> {
+                _autoHideNavBarOnScrollFlow.value = prefs.getBoolean("auto_hide_nav_bar_on_scroll", true)
+            }
             "seek_duration_seconds", "seek_bar_style", "control_icon_size", "auto_play_enabled",
             "show_seek_buttons", "fastplay_speed", "orientation_mode", "fullscreen_mode", "soft_button_mode",
             "show_battery_clock_overlay",
@@ -124,6 +133,18 @@ class PlaybackSettingsRepository(context: Context) {
     private val _isLiquidGlassEnabledFlow =
         MutableStateFlow(prefs.getBoolean("is_liquid_glass_enabled", true))
     val isLiquidGlassEnabledFlow: StateFlow<Boolean> = _isLiquidGlassEnabledFlow.asStateFlow()
+
+    private val _navAnimationStyleFlow =
+        MutableStateFlow(prefs.getString("nav_animation_style", "EXPRESSIVE") ?: "EXPRESSIVE")
+    val navAnimationStyleFlow: StateFlow<String> = _navAnimationStyleFlow.asStateFlow()
+
+    private val _swipeBetweenMainTabsFlow =
+        MutableStateFlow(prefs.getBoolean("swipe_between_main_tabs", true))
+    val swipeBetweenMainTabsFlow: StateFlow<Boolean> = _swipeBetweenMainTabsFlow.asStateFlow()
+
+    private val _autoHideNavBarOnScrollFlow =
+        MutableStateFlow(prefs.getBoolean("auto_hide_nav_bar_on_scroll", true))
+    val autoHideNavBarOnScrollFlow: StateFlow<Boolean> = _autoHideNavBarOnScrollFlow.asStateFlow()
 
     // Full playback settings flow
     private val _playbackSettingsFlow = MutableStateFlow(loadPlaybackSettings())
@@ -532,6 +553,21 @@ class PlaybackSettingsRepository(context: Context) {
     suspend fun setLiquidGlassEnabled(enabled: Boolean) {
         _isLiquidGlassEnabledFlow.value = enabled
         prefs.edit().putBoolean("is_liquid_glass_enabled", enabled).apply()
+    }
+
+    suspend fun setNavAnimationStyle(styleKey: String) {
+        _navAnimationStyleFlow.value = styleKey
+        prefs.edit().putString("nav_animation_style", styleKey).apply()
+    }
+
+    suspend fun setSwipeBetweenMainTabs(enabled: Boolean) {
+        _swipeBetweenMainTabsFlow.value = enabled
+        prefs.edit().putBoolean("swipe_between_main_tabs", enabled).apply()
+    }
+
+    suspend fun setAutoHideNavBarOnScroll(enabled: Boolean) {
+        _autoHideNavBarOnScrollFlow.value = enabled
+        prefs.edit().putBoolean("auto_hide_nav_bar_on_scroll", enabled).apply()
     }
 
     // Setters for PlaybackSettings

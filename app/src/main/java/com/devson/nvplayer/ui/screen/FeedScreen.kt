@@ -154,6 +154,7 @@ fun FeedScreen(
 
         VerticalPager(
             state    = pagerState,
+            beyondViewportPageCount = 1,
             key      = { pageIndex -> filteredVideos.getOrNull(pageIndex)?.uri ?: pageIndex.toString() },
             modifier = Modifier.fillMaxSize()
         ) { pageIndex ->

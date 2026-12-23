@@ -110,6 +110,61 @@ open class PlayerActivity : FragmentActivity() {
             context.startActivity(intent, options)
         }
 
+        fun launchPlaylist(
+            context: Context,
+            videos: List<Video>,
+            startIndex: Int = 0,
+            playlistId: Long? = null,
+            playlistName: String? = null,
+            isShuffled: Boolean = false,
+            initialPositionMs: Long = 0L
+        ) {
+            if (videos.isEmpty()) return
+            val safeIndex = startIndex.coerceIn(0, videos.lastIndex)
+            val targetVideo = videos[safeIndex]
+            val effectiveQueue = if (isShuffled) {
+                if (startIndex in videos.indices) {
+                    listOf(targetVideo) + videos.filterIndexed { idx, _ -> idx != safeIndex }.shuffled()
+                } else {
+                    videos.shuffled()
+                }
+            } else {
+                videos
+            }
+            val effectiveIndex = if (isShuffled) 0 else safeIndex
+            val entryVideo = effectiveQueue[effectiveIndex]
+            val token = PlaybackLaunchStore.put(
+                PlaybackLaunchPayload(
+                    queue = effectiveQueue,
+                    startIndex = effectiveIndex,
+                    isVaultVideo = false,
+                    playlistId = playlistId,
+                    playlistName = playlistName,
+                    isShuffled = isShuffled
+                )
+            )
+            val intent = Intent(context, PlayerActivity::class.java).apply {
+                putExtra(PlaybackLaunchStore.EXTRA_VIDEO_URI, entryVideo.uri)
+                putExtra(PlaybackLaunchStore.EXTRA_START_POSITION_MS, initialPositionMs)
+                putExtra(PlaybackLaunchStore.EXTRA_QUEUE_TOKEN, token)
+                putExtra(PlaybackLaunchStore.EXTRA_IS_VAULT_VIDEO, false)
+                putExtra(PlaybackLaunchStore.EXTRA_INITIAL_WIDTH, entryVideo.width)
+                putExtra(PlaybackLaunchStore.EXTRA_INITIAL_HEIGHT, entryVideo.height)
+                if (playlistId != null) {
+                    putExtra(PlaybackLaunchStore.EXTRA_PLAYLIST_ID, playlistId)
+                }
+                if (!playlistName.isNullOrBlank()) {
+                    putExtra(PlaybackLaunchStore.EXTRA_PLAYLIST_NAME, playlistName)
+                }
+            }
+            val options = ActivityOptions.makeCustomAnimation(
+                context,
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+            ).toBundle()
+            context.startActivity(intent, options)
+        }
+
         fun launchStream(
             context: Context,
             uri: Uri,
@@ -362,6 +417,7 @@ open class PlayerActivity : FragmentActivity() {
             val queue = payload?.queue ?: emptyList()
 
             PerfTracer.markPlayerNavigationStart(explicitUriString)
+            playerViewModel.setPlaylistContext(payload?.playlistId, payload?.playlistName)
             if (queue.isNotEmpty()) {
                 playerViewModel.setQueue(queue)
             }
@@ -465,6 +521,10 @@ open class PlayerActivity : FragmentActivity() {
                 }
                 uri = streamUri ?: intent.data ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
             }
+        }
+
+        if (uri != null && !com.devson.nvplayer.util.IntentUriSanitizer.isSafeIncomingUri(this, uri)) {
+            uri = null
         }
 
         if (uri != null) {

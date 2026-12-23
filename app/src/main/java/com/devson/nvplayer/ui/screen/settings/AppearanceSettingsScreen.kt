@@ -45,6 +45,8 @@ import androidx.core.os.LocaleListCompat
 import androidx.compose.ui.res.stringResource
 import com.devson.nvplayer.R
 import com.devson.nvplayer.ui.theme.AppThemePalette
+import com.devson.nvplayer.ui.theme.NavAnimationStyle
+import com.devson.nvplayer.ui.theme.appSurfaces
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.devson.nvplayer.viewmodel.SettingsViewModel
 import com.devson.nvplayer.domain.model.ThumbnailMode
@@ -68,6 +70,9 @@ fun AppearanceSettingsScreen(
     val defaultScreen by settingsViewModel.defaultScreen.collectAsState()
     val isEffectivelyDark = isDark ?: isSystemInDarkTheme()
     val viewSettingsVal by settingsViewModel.viewSettings.collectAsState()
+    val navAnimationStyle by settingsViewModel.navAnimationStyle.collectAsState()
+    val swipeBetweenMainTabs by settingsViewModel.swipeBetweenMainTabs.collectAsState()
+    val autoHideNavBarOnScroll by settingsViewModel.autoHideNavBarOnScroll.collectAsState()
 
     var showLanguageDialog by remember { mutableStateOf(false) }
 
@@ -140,15 +145,15 @@ fun AppearanceSettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.appSurfaces.pageBackground,
+                    scrolledContainerColor = MaterialTheme.appSurfaces.scrolledTopBar,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 scrollBehavior = scrollBehavior
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.appSurfaces.pageBackground
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -165,6 +170,68 @@ fun AppearanceSettingsScreen(
 
             // Colour Preview strip
             ColorPreviewStrip()
+
+            // MOTION & NAVIGATION section
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppearanceSectionLabel("Motion & Navigation")
+
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                            RoundedCornerShape(12.dp)
+                        ),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Navigation & Back Animation",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        SingleChoiceSegmentedButtonRow(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            NavAnimationStyle.entries.forEachIndexed { index, style ->
+                                SegmentedButton(
+                                    selected = navAnimationStyle == style,
+                                    onClick = { settingsViewModel.setNavAnimationStyle(style) },
+                                    shape = SegmentedButtonDefaults.itemShape(
+                                        index = index,
+                                        count = NavAnimationStyle.entries.size
+                                    ),
+                                    label = { Text(style.label) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                SettingToggleCard(
+                    title = "Swipe Between Main Tabs",
+                    subtitle = "Glide smoothly between Library, Folders, and Settings",
+                    checked = swipeBetweenMainTabs,
+                    onCheckedChange = { settingsViewModel.setSwipeBetweenMainTabs(it) },
+                    icon = Icons.Default.Swipe
+                )
+
+                SettingToggleCard(
+                    title = "Auto-Hide Navigation Bar on Scroll",
+                    subtitle = "Collapse the floating dock when scrolling down",
+                    checked = autoHideNavBarOnScroll,
+                    onCheckedChange = { settingsViewModel.setAutoHideNavBarOnScroll(it) },
+                    icon = Icons.Default.UnfoldLess
+                )
+            }
 
             // COLOUR PALETTE section
             Column(
@@ -880,10 +947,9 @@ private fun SettingToggleCard(
                 ),
                 RoundedCornerShape(14.dp)
             ),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (checked && enabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.12f)
-            else MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         )
     ) {
         Row(
@@ -964,9 +1030,9 @@ private fun SettingClickableCard(
                 ),
                 RoundedCornerShape(14.dp)
             ),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.appSurfaces.cardContainer
         )
     ) {
         Row(

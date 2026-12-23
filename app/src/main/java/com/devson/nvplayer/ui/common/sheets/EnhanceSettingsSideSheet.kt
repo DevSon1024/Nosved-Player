@@ -1,5 +1,6 @@
 package com.devson.nvplayer.ui.common.sheets
 
+import com.devson.nvplayer.ui.theme.appSurfaces
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
@@ -134,7 +135,7 @@ fun EnhanceSettingsSideSheet(
                         shape = sheetShape
                     ),
                 shape = sheetShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                color = MaterialTheme.appSurfaces.cardContainer.copy(alpha = 0.96f),
                 tonalElevation = 8.dp
             ) {
                 Column(
@@ -186,7 +187,7 @@ fun EnhanceSettingsSideSheet(
                         IconButton(
                             onClick = onDismiss,
                             colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                containerColor = MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.5f)
                             )
                         ) {
                             Icon(
@@ -344,7 +345,7 @@ private fun EnhanceSliderItem(
                     fontWeight = FontWeight.SemiBold
                 )
                 Surface(
-                    color = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    color = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.appSurfaces.nestedContainer.copy(alpha = 0.4f),
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
