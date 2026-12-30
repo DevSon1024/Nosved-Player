@@ -30,14 +30,14 @@ val splitApks = !project.hasProperty("noSplits") && !gradle.startParameter.taskN
 android {
     namespace = "com.devson.nvplayer"
     compileSdk {
-        version = release(36)
+        version = release(37)
     }
 
 
     defaultConfig {
         applicationId = "com.devson.nvplayer"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 147
         versionName = "1.4.7"
 
@@ -166,7 +166,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation("androidx.navigation:navigation-compose:2.8.9")
+    implementation("androidx.navigation:navigation-compose:2.9.0")
     implementation("io.coil-kt.coil3:coil-compose:3.1.0")
     implementation("io.coil-kt.coil3:coil-video:3.1.0")
     testImplementation(libs.junit)

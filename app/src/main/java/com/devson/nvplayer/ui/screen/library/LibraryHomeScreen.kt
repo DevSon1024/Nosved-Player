@@ -73,10 +73,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -110,6 +116,7 @@ import com.devson.nvplayer.viewmodel.PlaylistViewModel
 fun LibraryHomeScreen(
     viewModel: LibraryViewModel,
     playlistViewModel: PlaylistViewModel? = null,
+    liquidGlassEnabled: Boolean = true,
     onMediaClick: (LibraryMediaItem) -> Unit,
     onSeriesClick: (Long) -> Unit,
     onNavigateToSearch: (String) -> Unit,
@@ -355,25 +362,29 @@ fun LibraryHomeScreen(
                             )
                         }
                     } else {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            // Pinned Category Controls: never jump when switching All / Movies / Shows
-                            Surface(
-                                color = MaterialTheme.appSurfaces.pageBackground,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                CategoryFilterRow(
-                                    selectedCategory = selectedCategory,
-                                    onSelectCategory = { viewModel.selectCategory(it) },
-                                    modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
-                                )
-                            }
+                        val categoryBackdropLayer = rememberGraphicsLayer()
+                        var contentOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
+                        val useBackdropBlur = liquidGlassEnabled && motionConfig.enableBlurEffects
 
+                        Box(modifier = Modifier.fillMaxSize()) {
                             // Smooth directional page transition between All, Movies, and Shows
                             AnimatedContent(
                                 targetState = selectedCategory,
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
+                                    .fillMaxSize()
+                                    .onGloballyPositioned { contentOffsetInRoot = it.positionInRoot() }
+                                    .then(
+                                        if (useBackdropBlur) {
+                                            Modifier.drawWithContent {
+                                                categoryBackdropLayer.record {
+                                                    this@drawWithContent.drawContent()
+                                                }
+                                                drawLayer(categoryBackdropLayer)
+                                            }
+                                        } else {
+                                            Modifier
+                                        }
+                                    ),
                                 transitionSpec = {
                                     if (motionConfig.reducedMotion) {
                                         fadeIn(tween(140)) togetherWith fadeOut(tween(110))
@@ -421,7 +432,7 @@ fun LibraryHomeScreen(
                                 LazyColumn(
                                     state = listState,
                                     modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(top = 6.dp, bottom = 128.dp),
+                                    contentPadding = PaddingValues(top = 60.dp, bottom = 128.dp),
                                     verticalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
                                     if (category == LibraryCategory.ALL) {
@@ -561,6 +572,23 @@ fun LibraryHomeScreen(
                                         }
                                     }
                                 }
+                            }
+
+                            // Floating centered category capsule above scrolling content
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 8.dp, start = 16.dp, end = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CategoryFilterRow(
+                                    selectedCategory = selectedCategory,
+                                    onSelectCategory = { viewModel.selectCategory(it) },
+                                    liquidGlassEnabled = liquidGlassEnabled,
+                                    backdropLayer = if (useBackdropBlur) categoryBackdropLayer else null,
+                                    containerOffsetInRoot = contentOffsetInRoot
+                                )
                             }
                         }
                     }

@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.devson.nvplayer.feature.vault.api"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

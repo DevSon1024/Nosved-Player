@@ -885,6 +885,7 @@ fun AppNavigation(
             LibraryHomeScreen(
                 viewModel = libraryViewModel,
                 playlistViewModel = playlistViewModel,
+                liquidGlassEnabled = isLiquidGlassEnabled,
                 onMediaClick = { item ->
                     PerfTracer.markVideoClick("library_home")
                     val allCandidateVideos = videoListViewModel.rawVideosFlat.value.ifEmpty { videoListViewModel.videosFlat.value }
