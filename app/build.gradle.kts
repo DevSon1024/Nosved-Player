@@ -5,7 +5,6 @@ import com.android.build.api.variant.FilterConfiguration
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
@@ -30,14 +29,14 @@ val splitApks = !project.hasProperty("noSplits") && !gradle.startParameter.taskN
 android {
     namespace = "com.devson.nvplayer"
     compileSdk {
-        version = release(36)
+        version = release(37)
     }
 
 
     defaultConfig {
         applicationId = "com.devson.nvplayer"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 147
         versionName = "1.4.7"
 
@@ -102,20 +101,9 @@ android {
             isUniversalApk = false
         }
     }
-    applicationVariants.all {
-        val variant = this
-        variant.outputs.all {
-            val outputImpl = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            val abiName = outputImpl.filters.find { it.filterType == "ABI" }?.identifier ?: "universal"
-            outputFileName = "NosvedPlayer-v${variant.versionName}-${abiName}.apk"
-        }
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
     buildFeatures {
         compose = true
@@ -166,7 +154,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation("androidx.navigation:navigation-compose:2.8.9")
+    implementation("androidx.navigation:navigation-compose:2.9.0")
     implementation("io.coil-kt.coil3:coil-compose:3.1.0")
     implementation("io.coil-kt.coil3:coil-video:3.1.0")
     testImplementation(libs.junit)
@@ -182,10 +170,6 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
-
-    // Biometric Authentication & Encrypted SharedPreferences / Tink
-    implementation("androidx.biometric:biometric:1.1.0")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
 }
 
 androidComponents {
@@ -204,12 +188,17 @@ androidComponents {
             output.versionCode.set(
                 (output.versionCode.orNull ?: 0) * 10 + (abiCodes[abi] ?: 0)
             )
+            if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
+                val versionName = output.versionName.orNull ?: "1.0"
+                val abiName = abi ?: "universal"
+                output.outputFileName.set("NosvedPlayer-v$versionName-$abiName.apk")
+            }
         }
     }
 }
 
 composeCompiler {
-    stabilityConfigurationFile.set(rootProject.file("compose_stability.conf"))
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose_stability.conf"))
 }
 
 tasks.register("verify16kbAlignment") {

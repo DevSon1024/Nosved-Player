@@ -2,17 +2,10 @@ package com.devson.nvplayer.ui.screen.library
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,13 +63,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -104,12 +104,14 @@ import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.ui.theme.expressivePressScale
 import com.devson.nvplayer.viewmodel.LibraryViewModel
 import com.devson.nvplayer.viewmodel.PlaylistViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryHomeScreen(
     viewModel: LibraryViewModel,
     playlistViewModel: PlaylistViewModel? = null,
+    liquidGlassEnabled: Boolean = true,
     onMediaClick: (LibraryMediaItem) -> Unit,
     onSeriesClick: (Long) -> Unit,
     onNavigateToSearch: (String) -> Unit,
@@ -355,59 +357,57 @@ fun LibraryHomeScreen(
                             )
                         }
                     } else {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            // Pinned Category Controls: never jump when switching All / Movies / Shows
-                            Surface(
-                                color = MaterialTheme.appSurfaces.pageBackground,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                CategoryFilterRow(
-                                    selectedCategory = selectedCategory,
-                                    onSelectCategory = { viewModel.selectCategory(it) },
-                                    modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
-                                )
-                            }
+                        val categoryBackdropLayer = rememberGraphicsLayer()
+                        var contentOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
+                        val useBackdropBlur = liquidGlassEnabled && motionConfig.enableBlurEffects
+                        val categories = LibraryCategory.entries
+                        val pagerState = rememberPagerState(
+                            initialPage = selectedCategory.ordinal.coerceIn(0, categories.lastIndex),
+                            pageCount = { categories.size }
+                        )
+                        val coroutineScope = rememberCoroutineScope()
 
-                            // Smooth directional page transition between All, Movies, and Shows
-                            AnimatedContent(
-                                targetState = selectedCategory,
+                        LaunchedEffect(selectedCategory) {
+                            val targetPage = selectedCategory.ordinal.coerceIn(0, categories.lastIndex)
+                            if (pagerState.currentPage != targetPage) {
+                                if (motionConfig.reducedMotion) {
+                                    pagerState.scrollToPage(targetPage)
+                                } else {
+                                    pagerState.animateScrollToPage(targetPage)
+                                }
+                            }
+                        }
+
+                        LaunchedEffect(pagerState.settledPage) {
+                            val settledCategory = categories.getOrNull(pagerState.settledPage)
+                            if (settledCategory != null && settledCategory != selectedCategory) {
+                                viewModel.selectCategory(settledCategory)
+                            }
+                        }
+
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            // 1:1 synced horizontal pager between All, Movies, and Shows
+                            HorizontalPager(
+                                state = pagerState,
+                                beyondViewportPageCount = 1,
+                                key = { page -> categories[page].name },
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                transitionSpec = {
-                                    if (motionConfig.reducedMotion) {
-                                        fadeIn(tween(140)) togetherWith fadeOut(tween(110))
-                                    } else {
-                                        val forward = targetState.ordinal > initialState.ordinal
-                                        val enterSlide = slideInHorizontally(
-                                            animationSpec = spring(
-                                                dampingRatio = 0.80f,
-                                                stiffness = Spring.StiffnessMediumLow
-                                            ),
-                                            initialOffsetX = { width -> if (forward) width / 5 else -width / 5 }
-                                        ) + fadeIn(
-                                            animationSpec = spring(
-                                                dampingRatio = 1.0f,
-                                                stiffness = Spring.StiffnessMedium
-                                            )
-                                        )
-                                        val exitSlide = slideOutHorizontally(
-                                            animationSpec = spring(
-                                                dampingRatio = 0.80f,
-                                                stiffness = Spring.StiffnessMediumLow
-                                            ),
-                                            targetOffsetX = { width -> if (forward) -width / 6 else width / 6 }
-                                        ) + fadeOut(
-                                            animationSpec = spring(
-                                                dampingRatio = 1.0f,
-                                                stiffness = Spring.StiffnessHigh
-                                            )
-                                        )
-                                        enterSlide togetherWith exitSlide
-                                    }
-                                },
-                                label = "libraryCategoryPageTransition"
-                            ) { category ->
+                                    .fillMaxSize()
+                                    .onGloballyPositioned { contentOffsetInRoot = it.positionInRoot() }
+                                    .then(
+                                        if (useBackdropBlur) {
+                                            Modifier.drawWithContent {
+                                                categoryBackdropLayer.record {
+                                                    this@drawWithContent.drawContent()
+                                                }
+                                                drawLayer(categoryBackdropLayer)
+                                            }
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                            ) { page ->
+                                val category = categories[page]
                                 val listState = rememberLazyListState()
                                 val filteredItems = remember(state.allItems, category) {
                                     when (category) {
@@ -421,7 +421,7 @@ fun LibraryHomeScreen(
                                 LazyColumn(
                                     state = listState,
                                     modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(top = 6.dp, bottom = 128.dp),
+                                    contentPadding = PaddingValues(top = 60.dp, bottom = 128.dp),
                                     verticalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
                                     if (category == LibraryCategory.ALL) {
@@ -561,6 +561,36 @@ fun LibraryHomeScreen(
                                         }
                                     }
                                 }
+                            }
+
+                            // Floating centered category capsule above scrolling content
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 8.dp, start = 16.dp, end = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CategoryFilterRow(
+                                    selectedCategory = selectedCategory,
+                                    onSelectCategory = { target ->
+                                        viewModel.selectCategory(target)
+                                        coroutineScope.launch {
+                                            val page = target.ordinal.coerceIn(0, categories.lastIndex)
+                                            if (pagerState.currentPage != page) {
+                                                if (motionConfig.reducedMotion) {
+                                                    pagerState.scrollToPage(page)
+                                                } else {
+                                                    pagerState.animateScrollToPage(page)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    pagerState = pagerState,
+                                    liquidGlassEnabled = liquidGlassEnabled,
+                                    backdropLayer = if (useBackdropBlur) categoryBackdropLayer else null,
+                                    containerOffsetInRoot = contentOffsetInRoot
+                                )
                             }
                         }
                     }
