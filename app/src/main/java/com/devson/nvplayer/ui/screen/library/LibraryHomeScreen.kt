@@ -2,17 +2,10 @@ package com.devson.nvplayer.ui.screen.library
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +63,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,6 +104,7 @@ import com.devson.nvplayer.ui.theme.appSurfaces
 import com.devson.nvplayer.ui.theme.expressivePressScale
 import com.devson.nvplayer.viewmodel.LibraryViewModel
 import com.devson.nvplayer.viewmodel.PlaylistViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -365,11 +360,37 @@ fun LibraryHomeScreen(
                         val categoryBackdropLayer = rememberGraphicsLayer()
                         var contentOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
                         val useBackdropBlur = liquidGlassEnabled && motionConfig.enableBlurEffects
+                        val categories = LibraryCategory.entries
+                        val pagerState = rememberPagerState(
+                            initialPage = selectedCategory.ordinal.coerceIn(0, categories.lastIndex),
+                            pageCount = { categories.size }
+                        )
+                        val coroutineScope = rememberCoroutineScope()
+
+                        LaunchedEffect(selectedCategory) {
+                            val targetPage = selectedCategory.ordinal.coerceIn(0, categories.lastIndex)
+                            if (pagerState.currentPage != targetPage) {
+                                if (motionConfig.reducedMotion) {
+                                    pagerState.scrollToPage(targetPage)
+                                } else {
+                                    pagerState.animateScrollToPage(targetPage)
+                                }
+                            }
+                        }
+
+                        LaunchedEffect(pagerState.settledPage) {
+                            val settledCategory = categories.getOrNull(pagerState.settledPage)
+                            if (settledCategory != null && settledCategory != selectedCategory) {
+                                viewModel.selectCategory(settledCategory)
+                            }
+                        }
 
                         Box(modifier = Modifier.fillMaxSize()) {
-                            // Smooth directional page transition between All, Movies, and Shows
-                            AnimatedContent(
-                                targetState = selectedCategory,
+                            // 1:1 synced horizontal pager between All, Movies, and Shows
+                            HorizontalPager(
+                                state = pagerState,
+                                beyondViewportPageCount = 1,
+                                key = { page -> categories[page].name },
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .onGloballyPositioned { contentOffsetInRoot = it.positionInRoot() }
@@ -384,41 +405,9 @@ fun LibraryHomeScreen(
                                         } else {
                                             Modifier
                                         }
-                                    ),
-                                transitionSpec = {
-                                    if (motionConfig.reducedMotion) {
-                                        fadeIn(tween(140)) togetherWith fadeOut(tween(110))
-                                    } else {
-                                        val forward = targetState.ordinal > initialState.ordinal
-                                        val enterSlide = slideInHorizontally(
-                                            animationSpec = spring(
-                                                dampingRatio = 0.80f,
-                                                stiffness = Spring.StiffnessMediumLow
-                                            ),
-                                            initialOffsetX = { width -> if (forward) width / 5 else -width / 5 }
-                                        ) + fadeIn(
-                                            animationSpec = spring(
-                                                dampingRatio = 1.0f,
-                                                stiffness = Spring.StiffnessMedium
-                                            )
-                                        )
-                                        val exitSlide = slideOutHorizontally(
-                                            animationSpec = spring(
-                                                dampingRatio = 0.80f,
-                                                stiffness = Spring.StiffnessMediumLow
-                                            ),
-                                            targetOffsetX = { width -> if (forward) -width / 6 else width / 6 }
-                                        ) + fadeOut(
-                                            animationSpec = spring(
-                                                dampingRatio = 1.0f,
-                                                stiffness = Spring.StiffnessHigh
-                                            )
-                                        )
-                                        enterSlide togetherWith exitSlide
-                                    }
-                                },
-                                label = "libraryCategoryPageTransition"
-                            ) { category ->
+                                    )
+                            ) { page ->
+                                val category = categories[page]
                                 val listState = rememberLazyListState()
                                 val filteredItems = remember(state.allItems, category) {
                                     when (category) {
@@ -584,7 +573,20 @@ fun LibraryHomeScreen(
                             ) {
                                 CategoryFilterRow(
                                     selectedCategory = selectedCategory,
-                                    onSelectCategory = { viewModel.selectCategory(it) },
+                                    onSelectCategory = { target ->
+                                        viewModel.selectCategory(target)
+                                        coroutineScope.launch {
+                                            val page = target.ordinal.coerceIn(0, categories.lastIndex)
+                                            if (pagerState.currentPage != page) {
+                                                if (motionConfig.reducedMotion) {
+                                                    pagerState.scrollToPage(page)
+                                                } else {
+                                                    pagerState.animateScrollToPage(page)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    pagerState = pagerState,
                                     liquidGlassEnabled = liquidGlassEnabled,
                                     backdropLayer = if (useBackdropBlur) categoryBackdropLayer else null,
                                     containerOffsetInRoot = contentOffsetInRoot

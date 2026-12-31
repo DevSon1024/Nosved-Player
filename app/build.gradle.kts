@@ -5,7 +5,6 @@ import com.android.build.api.variant.FilterConfiguration
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
@@ -102,20 +101,9 @@ android {
             isUniversalApk = false
         }
     }
-    applicationVariants.all {
-        val variant = this
-        variant.outputs.all {
-            val outputImpl = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            val abiName = outputImpl.filters.find { it.filterType == "ABI" }?.identifier ?: "universal"
-            outputFileName = "NosvedPlayer-v${variant.versionName}-${abiName}.apk"
-        }
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
     buildFeatures {
         compose = true
@@ -204,12 +192,17 @@ androidComponents {
             output.versionCode.set(
                 (output.versionCode.orNull ?: 0) * 10 + (abiCodes[abi] ?: 0)
             )
+            if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
+                val versionName = output.versionName.orNull ?: "1.0"
+                val abiName = abi ?: "universal"
+                output.outputFileName.set("NosvedPlayer-v$versionName-$abiName.apk")
+            }
         }
     }
 }
 
 composeCompiler {
-    stabilityConfigurationFile.set(rootProject.file("compose_stability.conf"))
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose_stability.conf"))
 }
 
 tasks.register("verify16kbAlignment") {
